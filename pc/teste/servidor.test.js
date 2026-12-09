@@ -5,6 +5,7 @@ import path from 'node:path';
 import https from 'node:https';
 import dgram from 'node:dgram';
 import { spawn } from 'node:child_process';
+import { lerBluetoothAgora } from '../servidor/bluetooth.js';
 import { lerNotificacoes } from '../servidor/emails.js';
 import { iniciarServidor } from '../servidor/server.js';
 import { pedir } from '../servidor/controle.js';
@@ -49,6 +50,7 @@ assert.equal((await chamar('/api/status', { headers: { cookie } })).status, 200)
 assert.equal((await chamar('/api/status', { headers: { cookie, host: 'outro.example' } })).status, 403);
 const lista = await chamar('/api/atalhos', { headers: { cookie } });
 assert.equal(JSON.parse(lista.texto).length, 12);
+assert.ok(Array.isArray(JSON.parse((await chamar('/api/status', { headers: { cookie } })).texto).bluetooth));
 assert.equal(JSON.parse(lista.texto).find((a) => a.id === 'bug').nome, 'Obsidian');
 assert.ok(!/alvo|teclas|passos/.test(lista.texto), 'comandos não vão para o celular');
 assert.equal(JSON.parse((await chamar('/api/status', { headers: { cookie } })).texto).emails.lista.length >= 0, true);
@@ -98,6 +100,11 @@ if (process.platform === 'win32') {
   }
   assert.ok(achado, 'a notificação de teste não foi encontrada');
   console.log('notificação de teste lida:', achado.assunto);
+
+  // o leitor de bateria Bluetooth precisa rodar e devolver uma lista válida (o runner não tem aparelhos)
+  const bt = await lerBluetoothAgora();
+  assert.ok(Array.isArray(bt), 'bluetooth.ps1 não devolveu uma lista');
+  console.log('bluetooth no Windows:', JSON.stringify(bt));
 
   // o leitor do Outlook clássico precisa rodar mesmo sem Outlook instalado
   const script = fs.readFileSync(new URL('../servidor/outlook.ps1', import.meta.url), 'utf8');

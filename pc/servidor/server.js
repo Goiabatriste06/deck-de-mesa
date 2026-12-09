@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import selfsigned from 'selfsigned';
 import { iniciarSensores, lerSensores, definirLocal, buscarCidades, LOCAL_PADRAO } from './sensores.js';
 import { iniciarControle, lerControle, pedir, executar, lerAtalhos, lerCapa, definirPasta } from './controle.js';
+import { iniciarBluetooth, lerBluetooth } from './bluetooth.js';
 import { iniciarEmails, definirModo, lerEmails, MODOS } from './emails.js';
 
 const RAIZ = path.dirname(fileURLToPath(import.meta.url));
@@ -172,7 +173,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     if (req.method === 'POST' && ['/api/atalho', '/api/midia', '/api/volume', '/api/outlook'].includes(rota)) return comando(req, res, rota);
     if (req.method === 'GET' && ['/api/status', '/api/capa', '/api/atalhos'].includes(rota)) {
       if (!autorizado(req)) return responder(res, 401, { erro: 'Não pareado.' });
-      if (rota === '/api/status') return responder(res, 200, { ...lerSensores(), ...lerControle(), emails: lerEmails() });
+      if (rota === '/api/status') return responder(res, 200, { ...lerSensores(), ...lerControle(), emails: lerEmails(), bluetooth: lerBluetooth() });
       if (rota === '/api/atalhos') {
         // o celular recebe só o necessário para desenhar o botão
         return responder(res, 200, lerAtalhos().map(({ id, nome, tipo, minutos, confirmar }) => ({ id, nome, tipo, minutos, confirmar })));
@@ -213,6 +214,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
   iniciarSensores(config.local);
   iniciarControle();
   const pararEmails = iniciarEmails(config.emails);
+  const pararBluetooth = iniciarBluetooth();
 
   return {
     porta,
@@ -237,6 +239,6 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
       return true;
     },
     testarEmail: () => pedir({ c: 'testeEmail' }),
-    fechar() { pararEmails(); servidor.close(); busca.close(); },
+    fechar() { pararEmails(); pararBluetooth(); servidor.close(); busca.close(); },
   };
 }
