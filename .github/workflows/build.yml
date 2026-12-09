@@ -1,56 +1,10 @@
-name: Compilar
-
-on:
-  push:
-  workflow_dispatch:
-
+name: Sonda
+on: push
 permissions:
   contents: read
-
 jobs:
-  pc:
-    name: App do PC (.exe)
+  sonda:
     runs-on: windows-latest
-    defaults:
-      run:
-        working-directory: pc
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: npm ci
-      - run: npm test
-      - run: npm run dist
-      - uses: actions/upload-artifact@v7
-        with:
-          name: DeckDeMesa-PC
-          path: pc/dist/*.exe
-          if-no-files-found: error
-
-  android:
-    name: App do Android (.apk)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          gradle-version: '8.9'
-          cache-disabled: true
-      # mesma chave entre compilações, para atualizar o app sem desinstalar
-      - uses: actions/cache@v6
-        with:
-          path: ~/.android/debug.keystore
-          key: chave-apk-v1
-      - run: gradle assembleDebug --no-daemon
-        working-directory: android
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk DeckDeMesa.apk
-      - uses: actions/upload-artifact@v7
-        with:
-          name: DeckDeMesa-Android
-          path: DeckDeMesa.apk
-          if-no-files-found: error
+      - run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File sonda/sonda.ps1
