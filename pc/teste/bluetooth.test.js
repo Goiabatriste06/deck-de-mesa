@@ -6,6 +6,8 @@ assert.equal(classificar('Logitech MX Master 3S'), 'mouse');
 assert.equal(classificar('WH-1000XM5'), 'fone');
 assert.equal(classificar('JBL Tune Buds'), 'fone');
 assert.equal(classificar('Teclado Bluetooth'), 'teclado');
+assert.equal(classificar('JBL Flip 6'), 'caixa');
+assert.equal(classificar('JBL Tune Buds'), 'fone');
 assert.equal(classificar('Coisa Estranha'), 'bluetooth');
 
 // o nome do aparelho não sai da lista: só tipo e porcentagem

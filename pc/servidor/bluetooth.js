@@ -11,6 +11,7 @@ const MAXIMO = 4;
 const TIPOS = [
   ['controle', /controller|gamepad|xbox|dualsense|dualshock|joy-?con|wireless controller|controle|joystick/i],
   ['fone', /head(set|phone)|fone|buds|airpods|earbud|earphone|wh-|wf-|jabra|galaxy buds|pods/i],
+  ['caixa', /speaker|caixa de som|soundbar|boombox|soundlink|homepod|echo (dot|pop|studio)|jbl (flip|charge|go|boombox|xtreme|clip|pulse)|marshall|ue (boom|megaboom|wonderboom)/i],
   ['mouse', /mouse|mx (master|anywhere)|trackball|trackpad|razer (viper|deathadder|basilisk)|g\d{3} /i],
   ['teclado', /keyboard|teclado|keys|k\d{3}\b/i],
 ];
@@ -42,7 +43,7 @@ function ler() {
 export function iniciarBluetooth() {
   if (process.platform !== 'win32') return () => {};
   ler();
-  const relogio = setInterval(ler, 60_000);
+  const relogio = setInterval(ler, 20_000);
   return () => clearInterval(relogio);
 }
 
