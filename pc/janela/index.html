@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+<title>Deck de Mesa</title>
+<link rel="stylesheet" href="janela.css">
+</head>
+<body>
+<nav>
+  <div class="marca">Deck de Mesa</div>
+  <button type="button" data-aba="parear" class="atual">Parear celular</button>
+  <button type="button" data-aba="aparelhos">Aparelhos</button>
+  <button type="button" data-aba="atalhos">Atalhos</button>
+  <button type="button" data-aba="ajustes">Ajustes</button>
+  <small id="versao"></small>
+</nav>
+<main>
+  <section id="parear">
+    <h1>Parear celular</h1>
+    <p>Abra o app no celular, toque em <b>Escanear QR code</b> e aponte para a tela. O celular precisa estar na mesma rede.</p>
+    <div class="cartao centro">
+      <img id="qr" alt="QR code de pareamento" hidden>
+      <div id="codigo"></div>
+      <div id="validade" class="fraco"></div>
+      <button type="button" id="gerar" class="principal">Gerar QR code</button>
+    </div>
+    <p class="fraco" id="endereco"></p>
+  </section>
+
+  <section id="aparelhos" hidden>
+    <h1>Aparelhos pareados</h1>
+    <div class="cartao"><table><thead><tr><th>IP quando pareou</th><th>Desde</th></tr></thead><tbody id="lista"></tbody></table></div>
+    <button type="button" id="revogar" class="perigo">Desconectar todos</button>
+  </section>
+
+  <section id="atalhos" hidden>
+    <h1>Atalhos</h1>
+    <p>Mude nomes e o que cada botão abre. Em "Começar o dia", coloque um endereço por linha.</p>
+    <div id="editor"></div>
+    <div class="rodape"><button type="button" id="salvar" class="principal">Salvar</button><span id="salvo" class="fraco"></span></div>
+  </section>
+
+  <section id="ajustes" hidden>
+    <h1>Ajustes</h1>
+    <div class="cartao">
+      <label class="linha"><input type="checkbox" id="autostart"> Iniciar junto com o Windows</label>
+    </div>
+    <p class="fraco">Fechar esta janela não encerra o app. Para encerrar, clique com o botão direito no ícone perto do relógio e escolha Sair.</p>
+  </section>
+</main>
+<script src="janela.js"></script>
+</body>
+</html>

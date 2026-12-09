@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Deck de Mesa</title>
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+<main id="parear" hidden>
+  <section>
+    <h1>Parear com o PC</h1>
+    <p>Digite o código de 8 dígitos que aparece na tela do seu computador.</p>
+    <div id="casas" role="status" aria-label="Código digitado"></div>
+    <p id="aviso" role="alert"></p>
+    <button id="conectar" type="button" disabled>Conectar</button>
+  </section>
+  <div id="teclado"></div>
+</main>
+<div id="app" hidden>
+<main id="painel">
+  <section class="topo">
+    <div class="relogio">
+      <div id="status"><span id="ponto"></span><span id="statusTexto">Conectando</span></div>
+      <div class="linhaHora"><span id="hora"></span><span id="seg"></span></div>
+      <div id="data"></div>
+      <div class="clima"><span class="temp" id="temp">—</span><div><div id="tempo">Buscando o clima</div><div class="detalhe" id="faixa"></div></div></div>
+    </div>
+    <div class="player">
+      <div class="faixaMusica">
+        <div class="disco"><span aria-hidden="true">♪</span><img id="capa" alt="Capa da música" hidden></div>
+        <div class="textos">
+          <div class="fonte" id="fonte">PLAYER</div>
+          <div id="titulo">Nada tocando</div>
+          <div class="detalhe" id="artista"></div>
+        </div>
+      </div>
+      <div><div class="barra" aria-hidden="true"><div id="progresso"></div></div><div class="tempos"><span id="posicao"></span><span id="duracao"></span></div></div>
+      <div class="controles">
+        <button type="button" data-midia="anterior" aria-label="Música anterior">⏮</button>
+        <button type="button" data-midia="playpause" id="tocar" aria-label="Tocar ou pausar">▶</button>
+        <button type="button" data-midia="proxima" aria-label="Próxima música">⏭</button>
+        <input type="range" id="volume" min="0" max="100" aria-label="Volume">
+        <span id="volumeTexto">—</span>
+      </div>
+    </div>
+  </section>
+  <section class="cartoes">
+    <article class="cartao cpu">
+      <h2>CPU</h2>
+      <div class="valor"><span id="cpuValor">—</span><small id="cpuUn">%</small></div>
+      <div class="detalhe" id="cpuDetalhe"></div>
+      <svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path id="cpuLinha" vector-effect="non-scaling-stroke"/></svg>
+    </article>
+    <article class="cartao gpu">
+      <h2>GPU</h2>
+      <div class="valor"><span id="gpuValor">—</span><small id="gpuUn">%</small></div>
+      <div class="detalhe" id="gpuDetalhe"></div>
+      <svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path id="gpuLinha" vector-effect="non-scaling-stroke"/></svg>
+    </article>
+    <article class="cartao ram">
+      <h2>RAM</h2>
+      <div class="valor"><span id="ramValor">—</span><small id="ramUn">GB</small></div>
+      <div class="detalhe" id="ramDetalhe"></div>
+      <svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path id="ramLinha" vector-effect="non-scaling-stroke"/></svg>
+    </article>
+    <article class="cartao rede">
+      <h2>REDE</h2>
+      <div class="valor"><span id="redeValor">—</span><small id="redeUn">KB/s</small></div>
+      <div class="detalhe" id="redeDetalhe"></div>
+      <svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path id="redeLinha" vector-effect="non-scaling-stroke"/></svg>
+    </article>
+  </section>
+</main>
+<main id="atalhos" hidden></main>
+<nav>
+  <button type="button" data-pagina="0" aria-label="Painel" class="atual"><span></span></button>
+  <button type="button" data-pagina="1" aria-label="Atalhos"><span></span></button>
+  <button type="button" id="cheia">Tela cheia</button>
+</nav>
+</div>
+<div id="recado" role="status" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

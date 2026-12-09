@@ -1,0 +1,28 @@
+:root { --fundo: #0A0A0D; --cartao: #15151A; --borda: #25252D; --texto: #F2F2F4; --fraco: #A3A3AD; --verde: #4ADE80; --perigo: #B4232A; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; display: flex; background: var(--fundo); color: var(--texto); font: 14px/1.5 "Segoe UI", system-ui, sans-serif; }
+[hidden] { display: none !important; }
+nav { width: 200px; flex: none; padding: 16px 10px; display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--borda); }
+.marca { font-weight: 700; font-size: 16px; padding: 4px 10px 16px; }
+nav small { margin-top: auto; padding: 0 10px; color: var(--fraco); }
+button { font: inherit; color: var(--texto); background: var(--cartao); border: 1px solid var(--borda); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+nav button { text-align: left; background: transparent; border-color: transparent; color: var(--fraco); }
+nav button.atual { background: var(--cartao); border-color: var(--borda); color: var(--texto); font-weight: 600; }
+.principal { background: var(--verde); border-color: var(--verde); color: #07210F; font-weight: 700; }
+.perigo { background: var(--perigo); border-color: var(--perigo); font-weight: 600; }
+main { flex: 1; min-width: 0; overflow: auto; padding: 24px 28px; }
+h1 { margin: 0 0 6px; font-size: 22px; }
+p { margin: 0 0 16px; max-width: 560px; }
+.fraco, p.fraco { color: var(--fraco); font-size: 12px; }
+.cartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+.centro { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 360px; }
+#qr { width: 240px; height: 240px; border-radius: 8px; }
+#codigo { font-size: 28px; font-weight: 700; letter-spacing: 4px; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--borda); }
+th { color: var(--fraco); font-size: 12px; }
+.atalho { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 10px; margin-bottom: 8px; align-items: start; }
+input[type=text], textarea { width: 100%; font: inherit; color: var(--texto); background: var(--cartao); border: 1px solid var(--borda); border-radius: 8px; padding: 7px 10px; }
+textarea { resize: vertical; min-height: 64px; }
+.rodape { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.linha { display: flex; gap: 10px; align-items: center; }

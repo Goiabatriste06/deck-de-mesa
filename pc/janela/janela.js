@@ -1,0 +1,90 @@
+const $ = (id) => document.getElementById(id);
+let atual = null;
+
+function mostrar(e) {
+  atual = e;
+  $('versao').textContent = `versão ${e.versao}`;
+  $('qr').hidden = !e.qr;
+  if (e.qr) $('qr').src = e.qr;
+  $('codigo').textContent = e.codigo ? `${e.codigo.slice(0, 4)} ${e.codigo.slice(4)}` : '';
+  $('gerar').textContent = e.codigo ? 'Gerar outro' : 'Gerar QR code';
+  $('endereco').textContent = e.ips.length
+    ? `Pelo navegador: ${e.ips.map((ip) => `https://${ip}:${e.porta}`).join('  ou  ')}`
+    : 'Este PC não está em uma rede local.';
+  $('autostart').checked = e.autostart;
+  $('lista').replaceChildren(...(e.aparelhos.length ? e.aparelhos : [null]).map((a) => {
+    const tr = document.createElement('tr');
+    for (const texto of a ? [a.ip, new Date(a.desde).toLocaleString('pt-BR')] : ['Nenhum aparelho pareado', '']) {
+      const td = document.createElement('td');
+      td.textContent = texto;
+      tr.append(td);
+    }
+    return tr;
+  }));
+  contar();
+}
+
+function contar() {
+  if (!atual?.expira) { $('validade').textContent = ''; return; }
+  const s = Math.max(0, Math.round((atual.expira - Date.now()) / 1000));
+  $('validade').textContent = `Vale por mais ${s} s. Não compartilhe.`;
+  if (s === 0) window.deck.estado().then(mostrar);
+}
+
+function desenharAtalhos(lista) {
+  $('editor').replaceChildren(...lista.map((a) => {
+    const linha = document.createElement('div');
+    linha.className = 'atalho';
+    linha.dataset.id = a.id;
+    const nome = document.createElement('input');
+    nome.type = 'text';
+    nome.value = a.nome;
+    nome.maxLength = 24;
+    nome.setAttribute('aria-label', 'Nome do botão');
+    linha.append(nome);
+    if (a.passos) {
+      const t = document.createElement('textarea');
+      t.value = a.passos.filter((p) => p.tipo === 'abrir').map((p) => p.alvo).join('\n');
+      t.setAttribute('aria-label', `O que ${a.nome} abre`);
+      linha.append(t);
+    } else if (a.tipo === 'abrir') {
+      const i = document.createElement('input');
+      i.type = 'text';
+      i.value = a.alvo;
+      i.setAttribute('aria-label', `O que ${a.nome} abre`);
+      linha.append(i);
+    } else {
+      const s = document.createElement('div');
+      s.className = 'fraco';
+      s.textContent = 'Função fixa';
+      linha.append(s);
+    }
+    return linha;
+  }));
+}
+
+document.querySelectorAll('[data-aba]').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-aba]').forEach((x) => x.classList.toggle('atual', x === b));
+  document.querySelectorAll('main section').forEach((s) => { s.hidden = s.id !== b.dataset.aba; });
+}));
+$('gerar').addEventListener('click', () => window.deck.gerarCodigo().then(mostrar));
+$('revogar').addEventListener('click', () => {
+  if (confirm('Desconectar todos os celulares?')) window.deck.revogar().then(mostrar);
+});
+$('autostart').addEventListener('change', () => window.deck.autostart($('autostart').checked).then(mostrar));
+$('salvar').addEventListener('click', async () => {
+  const edicoes = [...$('editor').children].map((linha) => {
+    const [nome, campo] = linha.children;
+    const e = { id: linha.dataset.id, nome: nome.value };
+    if (campo.tagName === 'TEXTAREA') e.abrir = campo.value.split('\n');
+    if (campo.tagName === 'INPUT') e.alvo = campo.value;
+    return e;
+  });
+  desenharAtalhos(await window.deck.salvarAtalhos(edicoes));
+  $('salvo').textContent = 'Salvo. Reabra o app no celular para ver os nomes novos.';
+});
+
+window.deck.estado().then(mostrar);
+window.deck.atalhos().then(desenharAtalhos);
+window.deck.aoMudar(() => window.deck.estado().then(mostrar));
+setInterval(contar, 1000);
