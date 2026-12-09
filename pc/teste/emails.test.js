@@ -47,3 +47,15 @@ assert.equal(bloqueadoPeloWindows(['    Value    REG_SZ    Allow', '    Value   
 
 fs.rmSync(pasta, { recursive: true, force: true });
 console.log('e-mails: todos os testes passaram');
+
+// atalhos antigos: "Registrar bug" vira Obsidian e o resto fica como está
+const { definirPasta, lerAtalhos } = await import('../servidor/controle.js');
+const velha = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-atalhos-'));
+fs.writeFileSync(path.join(velha, 'atalhos.json'), JSON.stringify([
+  { id: 'bug', nome: 'Registrar bug', tipo: 'bug' }, { id: 'teams', nome: 'Meu Teams', tipo: 'abrir', alvo: 'msteams:' },
+]));
+definirPasta(velha);
+const migrados = lerAtalhos();
+assert.deepEqual(migrados.map((a) => [a.id, a.nome, a.alvo]), [['bug', 'Obsidian', 'obsidian://open'], ['teams', 'Meu Teams', 'msteams:']]);
+fs.rmSync(velha, { recursive: true, force: true });
+console.log('atalhos: migração ok');

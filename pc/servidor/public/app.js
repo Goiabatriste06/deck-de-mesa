@@ -148,7 +148,7 @@ function desenharEmails() {
   const marca = JSON.stringify([estado, lista, [...novos], new Date().toDateString()]);
   if (marca === desenhado) return;
   desenhado = marca;
-  for (const [id, max] of [['resumo', 3], ['lista', 8]]) {
+  for (const [id, max] of [['resumo', 3], ['lista', 5]]) {
     if (lista.length) $(id).replaceChildren(...lista.slice(0, max).map(linhaEmail));
     else {
       const li = document.createElement('li');
@@ -231,7 +231,7 @@ mostrarSom();
 const ICONES = {
   print: 'M6 3v15h15M3 6h15v15',
   gravar: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
-  bug: 'M9 9h6a1 1 0 0 1 1 1v5a4 4 0 0 1-8 0v-5a1 1 0 0 1 1-1zM10 9V7a2 2 0 0 1 4 0v2M8 13H4M20 13h-4M8 17l-3 2M16 17l3 2M8 10L5 7M16 10l3-3',
+  bug: 'M12 3 5 9l2 11 5 1 5-1 2-11zM5 9l7 3 7-3M12 12v9',
   anonima: 'M3 11h18M6 11l2-7h8l2 7M7 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM17 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM10 17h4',
   reuniao: 'M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 14a7 7 0 0 1 4 7',
   foco: 'M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 9v4l3 2M9 2h6',

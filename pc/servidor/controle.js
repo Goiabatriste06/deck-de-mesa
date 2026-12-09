@@ -104,6 +104,15 @@ export function definirPasta(pasta) {
   if (!fs.existsSync(arquivoAtalhos)) {
     fs.writeFileSync(arquivoAtalhos, fs.readFileSync(path.join(RAIZ, 'atalhos.padrao.json')));
   }
+  // versão 1.0 tinha "Registrar bug" neste lugar: troca pelo Obsidian, sem mexer no resto
+  try {
+    const lista = JSON.parse(fs.readFileSync(arquivoAtalhos, 'utf8'));
+    const i = lista.findIndex((a) => a.id === 'bug' && a.tipo === 'bug');
+    if (i >= 0) {
+      lista[i] = JSON.parse(fs.readFileSync(path.join(RAIZ, 'atalhos.padrao.json'), 'utf8')).find((a) => a.id === 'bug');
+      fs.writeFileSync(arquivoAtalhos, JSON.stringify(lista, null, 2));
+    }
+  } catch {}
 }
 
 export function lerAtalhos() {

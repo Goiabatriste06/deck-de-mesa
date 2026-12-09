@@ -1,7 +1,7 @@
 [
   { "id": "print", "nome": "Print de área", "tipo": "tecla", "teclas": ["win", "shift", "s"] },
   { "id": "gravar", "nome": "Gravar tela", "tipo": "tecla", "teclas": ["win", "shift", "r"] },
-  { "id": "bug", "nome": "Registrar bug", "tipo": "bug" },
+  { "id": "bug", "nome": "Obsidian", "tipo": "abrir", "alvo": "obsidian://open" },
   { "id": "anonima", "nome": "Janela anônima", "tipo": "abrir", "alvo": "msedge", "args": ["--inprivate"] },
   { "id": "reuniao", "nome": "Reunião", "passos": [
     { "tipo": "pausar" },

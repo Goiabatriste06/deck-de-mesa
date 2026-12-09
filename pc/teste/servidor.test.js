@@ -49,6 +49,7 @@ assert.equal((await chamar('/api/status', { headers: { cookie } })).status, 200)
 assert.equal((await chamar('/api/status', { headers: { cookie, host: 'outro.example' } })).status, 403);
 const lista = await chamar('/api/atalhos', { headers: { cookie } });
 assert.equal(JSON.parse(lista.texto).length, 12);
+assert.equal(JSON.parse(lista.texto).find((a) => a.id === 'bug').nome, 'Obsidian');
 assert.ok(!/alvo|teclas|passos/.test(lista.texto), 'comandos não vão para o celular');
 assert.equal(JSON.parse((await chamar('/api/status', { headers: { cookie } })).texto).emails.lista.length >= 0, true);
 s.definirModoEmails('qualquer');
