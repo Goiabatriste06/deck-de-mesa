@@ -9,7 +9,7 @@ $xml = New-Object Windows.Data.Xml.Dom.XmlDocument
 $xml.LoadXml('<toast><visual><binding template="ToastGeneric"><text>Maria Silva</text><text>Assunto de teste</text><text placement="attribution">outlook.office.com</text></binding></visual></toast>')
 $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
 try { [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show((New-Object Windows.UI.Notifications.ToastNotification $xml)); 'toast enviado' } catch { "toast: $_" }
-Start-Sleep 3
+Start-Sleep 8
 
 try {
   $tl = [Windows.UI.Notifications.Management.UserNotificationListener, Windows.UI.Notifications, ContentType = WindowsRuntime]
@@ -28,3 +28,5 @@ try {
 } catch { "listener: $($_.Exception.Message) $($_.Exception.InnerException.Message)" }
 $db = "$env:LOCALAPPDATA\Microsoft\Windows\Notifications\wpndatabase.db"
 "banco existe: $(Test-Path $db)"
+$k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\userNotificationListener'
+"consentimento: $((Get-ItemProperty $k -ErrorAction SilentlyContinue).Value)"

@@ -8,3 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File sonda/sonda.ps1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node sonda/ler.mjs
