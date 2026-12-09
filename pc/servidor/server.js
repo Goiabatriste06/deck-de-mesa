@@ -75,6 +75,8 @@ const arquivos = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/estilo.css': ['estilo.css', 'text/css; charset=utf-8'],
+  ...Object.fromEntries([['controle', 'png'], ['mouse', 'png'], ['fone', 'png'], ['caixa', 'png'], ['teclado', 'svg'], ['bluetooth', 'svg']]
+    .map(([n, e]) => [`/icones/${n}.${e}`, [`icones/${n}.${e}`, e === 'png' ? 'image/png' : 'image/svg+xml']])),
   ...Object.fromEntries([300, 400, 500, 600].map((w) => [`/fontes/geist-${w}.woff2`, [`fontes/geist-${w}.woff2`, 'font/woff2']])),
 };
 
