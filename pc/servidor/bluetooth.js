@@ -1,0 +1,54 @@
+// Bateria dos aparelhos Bluetooth ligados ao PC. Só o tipo (pelo nome) e a porcentagem vão para o celular.
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const RAIZ = path.dirname(fileURLToPath(import.meta.url));
+const MAXIMO = 4;
+
+// O nome diz o tipo; se não der para saber, aparece o símbolo do Bluetooth.
+const TIPOS = [
+  ['controle', /controller|gamepad|xbox|dualsense|dualshock|joy-?con|wireless controller|controle|joystick/i],
+  ['fone', /head(set|phone)|fone|buds|airpods|earbud|earphone|wh-|wf-|jabra|galaxy buds|pods/i],
+  ['mouse', /mouse|mx (master|anywhere)|trackball|trackpad|razer (viper|deathadder|basilisk)|g\d{3} /i],
+  ['teclado', /keyboard|teclado|keys|k\d{3}\b/i],
+];
+export const classificar = (nome) => TIPOS.find(([, regra]) => regra.test(nome))?.[0] ?? 'bluetooth';
+
+export function interpretar(saida) {
+  let bruto;
+  try { bruto = JSON.parse(String(saida).trim()); } catch { return []; }
+  return [bruto].flat()
+    .filter((x) => x && typeof x.nome === 'string' && Number.isInteger(x.nivel) && x.nivel >= 0 && x.nivel <= 100)
+    .map((x) => ({ tipo: classificar(x.nome), nivel: x.nivel }))
+    .sort((a, b) => a.nivel - b.nivel)
+    .slice(0, MAXIMO);
+}
+
+let lista = [];
+let lendo = false;
+
+function ler() {
+  if (lendo) return;
+  lendo = true;
+  const script = fs.readFileSync(path.join(RAIZ, 'bluetooth.ps1'), 'utf8');
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, timeout: 25000 }, (erro, saida) => {
+    lendo = false;
+    if (!erro) lista = interpretar(saida);
+  });
+}
+
+export function iniciarBluetooth() {
+  if (process.platform !== 'win32') return () => {};
+  ler();
+  const relogio = setInterval(ler, 60_000);
+  return () => clearInterval(relogio);
+}
+
+export const lerBluetooth = () => lista;
+export const lerBluetoothAgora = () => new Promise((ok) => {
+  if (process.platform !== 'win32') return ok([]);
+  const script = fs.readFileSync(path.join(RAIZ, 'bluetooth.ps1'), 'utf8');
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, timeout: 25000 }, (erro, saida) => ok(erro ? null : interpretar(saida)));
+});
