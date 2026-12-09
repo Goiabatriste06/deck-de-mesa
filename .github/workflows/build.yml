@@ -1,0 +1,70 @@
+name: Compilar
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pc:
+    name: App do PC (.exe)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: pc
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - name: Conferir o app empacotado
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath 'dist/win-unpacked/Deck de Mesa.exe' -PassThru
+          $ok = $false
+          foreach ($i in 1..30) {
+            Start-Sleep 1
+            $pagina = curl.exe -sk https://127.0.0.1:3443/ -o NUL -w '%{http_code}'
+            $fonte = curl.exe -sk https://127.0.0.1:3443/fontes/geist-400.woff2 -o NUL -w '%{http_code}'
+            if ($pagina -eq '200' -and $fonte -eq '200') { $ok = $true; break }
+          }
+          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { throw 'o app instalado não respondeu' }
+          'app empacotado respondeu'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DeckDeMesa-PC
+          path: pc/dist/*.exe
+          if-no-files-found: error
+
+  android:
+    name: App do Android (.apk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      # mesma chave entre compilações, para atualizar o app sem desinstalar
+      - uses: actions/cache@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: chave-apk-v1
+      - run: gradle assembleDebug --no-daemon
+        working-directory: android
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk DeckDeMesa.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DeckDeMesa-Android
+          path: DeckDeMesa.apk
+          if-no-files-found: error
