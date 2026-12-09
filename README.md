@@ -5,6 +5,22 @@ Transforma um celular Android parado em um painel de mesa para quem trabalha o d
 Tudo conversa pela sua rede Wi-Fi. Não existe conta, nuvem nem servidor de terceiros: o celular fala direto com o seu PC.
 
 
+## Como ele é
+
+![Painel principal no celular](docs/painel.png)
+
+| E-mails | Atalhos |
+|---|---|
+| ![Tela de e-mails](docs/emails.png) | ![Tela de atalhos](docs/atalhos.png) |
+
+O app do PC cuida do pareamento, dos e-mails e dos atalhos:
+
+| Parear | E-mails | Atalhos |
+|---|---|---|
+| ![Parear celular](docs/pc-parear.png) | ![E-mails no app do PC](docs/pc-emails.png) | ![Atalhos no app do PC](docs/pc-atalhos.png) |
+
+> Os prints usam dados de exemplo.
+
 ## O que ele faz
 
 **Painel**
@@ -12,6 +28,7 @@ Tudo conversa pela sua rede Wi-Fi. Não existe conta, nuvem nem servidor de terc
 - **E-mails:** os últimos recebidos no Outlook. Quando chega um novo, aparece uma faixa no topo, o celular vibra e toca um aviso. Dá para mostrar só o remetente, ou desligar.
 - **Player:** capa, título, artista e barra de progresso do que estiver tocando (Spotify ou qualquer player do Windows), com anterior, tocar/pausar, próxima e volume.
 - **Uso do PC:** processador, placa de vídeo, memória e rede, em tempo real.
+- **Bateria dos aparelhos Bluetooth:** na lateral, só o desenho (controle, fone, mouse ou teclado) e a porcentagem. Fica vermelho quando está em 20% ou menos.
 
 **Tela de e-mails**
 - Lista compacta com remetente, assunto e hora, e um botão para abrir o Outlook no PC.
@@ -36,6 +53,8 @@ Tudo conversa pela sua rede Wi-Fi. Não existe conta, nuvem nem servidor de terc
 
 **E-mails.** Se o Outlook clássico estiver aberto, o app lê os não lidos dele. Para o Outlook novo ou pelo site, ele lê as notificações que o Windows já recebeu, então elas precisam estar ligadas. Só o remetente e o assunto saem do PC; o texto do e-mail nunca é lido.
 
+**Bateria.** É lida do próprio Windows, para os aparelhos Bluetooth que estiverem conectados e informarem a carga. Nem todo aparelho informa. Só o tipo e a porcentagem vão para o celular, o nome do aparelho não.
+
 **Música e volume.** Vêm do controle de mídia do próprio Windows, o mesmo que aparece ao apertar as teclas multimídia.
 
 ## Instalar
@@ -57,8 +76,6 @@ Cada um vem dentro de um `.zip`.
 2. No PC, abra **Parear celular** e gere o código. No celular, toque em **Escanear QR code**.
 
 Se uma atualização do `.apk` for recusada, desinstale o app antigo e instale de novo.
-
-> Em computador de empresa, vale combinar com a TI antes de instalar.
 
 ## Segurança
 
