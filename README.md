@@ -1,4 +1,35 @@
-# Deck de Mesa
+<h1 align="center">Deck de Mesa</h1>
+
+<p align="center">Um celular Android parado vira o painel da sua mesa: e-mails do Outlook, música, clima, uso do PC, bateria dos aparelhos Bluetooth e atalhos.</p>
+
+<p align="center">
+  <a href="../../actions/workflows/build.yml"><img alt="Compilação" src="https://img.shields.io/github/actions/workflow/status/Goiabatriste06/deck-de-mesa/build.yml?branch=main&label=compila%C3%A7%C3%A3o"></a>
+  <a href="../../releases/latest"><img alt="Versão" src="https://img.shields.io/github/v/release/Goiabatriste06/deck-de-mesa?label=vers%C3%A3o"></a>
+  <img alt="Windows 11" src="https://img.shields.io/badge/PC-Windows%2010%2F11-5E5E66">
+  <img alt="Android 8+" src="https://img.shields.io/badge/celular-Android%208%2B-5E5E66">
+</p>
+
+<p align="center">
+  <a href="#baixar">Baixar</a> ·
+  <a href="#como-ele-é">Como ele é</a> ·
+  <a href="#o-que-ele-faz">O que faz</a> ·
+  <a href="#instalar">Instalar</a> ·
+  <a href="#segurança">Segurança</a> ·
+  <a href="#perguntas-e-problemas">Perguntas</a>
+</p>
+
+![Painel principal no celular](docs/painel.png)
+
+## Baixar
+
+| Onde | Arquivo | Link |
+|---|---|---|
+| PC com Windows | Instalador (`.exe`) | [DeckDeMesa-Setup.exe](../../releases/latest/download/DeckDeMesa-Setup.exe) |
+| Celular Android | App (`.apk`) | [DeckDeMesa.apk](../../releases/latest/download/DeckDeMesa.apk) |
+
+Todas as versões e as somas de verificação (`SHA256SUMS.txt`) ficam em [Releases](../../releases). O repositório é privado, então é preciso estar logado no GitHub para baixar.
+
+> **Aviso do Windows:** o instalador não é assinado com certificado pago, então o SmartScreen avisa. Clique em **Mais informações → Executar assim mesmo**.
 
 Transforma um celular Android parado em um painel de mesa para quem trabalha o dia inteiro no computador. Ele fica em pé ao lado do monitor e mostra o que importa sem você trocar de janela: e-mails novos do Outlook, a música que está tocando, o clima e quanto o PC está sendo exigido. Em outra tela, ficam botões de atalho, no estilo de um stream deck.
 
@@ -6,8 +37,6 @@ Tudo conversa pela sua rede Wi-Fi. Não existe conta, nuvem nem servidor de terc
 
 
 ## Como ele é
-
-![Painel principal no celular](docs/painel.png)
 
 | E-mails | Atalhos |
 |---|---|
@@ -59,12 +88,7 @@ O app do PC cuida do pareamento, dos e-mails e dos atalhos:
 
 ## Instalar
 
-Os arquivos são gerados automaticamente pelo GitHub. Abra a aba **Actions**, entre na última execução verde de **Compilar** e baixe, em **Artifacts**:
-
-- `DeckDeMesa-PC`: instalador do Windows (`.exe`)
-- `DeckDeMesa-Android`: app do celular (`.apk`)
-
-Cada um vem dentro de um `.zip`.
+Baixe os dois arquivos na seção [Baixar](#baixar) e siga os passos.
 
 **No PC**
 1. Rode o instalador. Ele não é assinado, então o Windows SmartScreen avisa: clique em **Mais informações → Executar assim mesmo**.
@@ -98,6 +122,18 @@ npm test      # testa servidor, pareamento, e-mails e atalhos
 ```
 
 O servidor também pode ser aberto num navegador (`https://IP-DO-PC:3443`) para testar o painel sem o app Android. O celular é compilado com Gradle em `android/` e o GitHub Actions faz tudo isso a cada envio, inclusive rodar os testes num Windows de verdade.
+
+## Perguntas e problemas
+
+| Problema | O que fazer |
+|---|---|
+| O celular não acha o PC | Os dois precisam estar na mesma rede Wi-Fi. Confira se o firewall liberou as portas 3443/TCP e 3444/UDP em rede privada. |
+| O QR code expirou | O código vale 2 minutos. Gere outro em **Parear celular**. |
+| Não aparecem e-mails | Com o Outlook novo ou o site, ligue as notificações do Outlook no Windows e confira que o modo não é "desligado". |
+| Um aparelho Bluetooth não mostra bateria | Nem todo aparelho informa a carga ao Windows. Só aparece quem informa e está conectado. |
+| O `.apk` novo foi recusado | Desinstale o app antigo e instale de novo. |
+
+Não resolveu? [Abra uma issue](../../issues/new/choose). Falhas de segurança: veja [SECURITY.md](SECURITY.md). Para contribuir: [CONTRIBUTING.md](CONTRIBUTING.md). Histórico: [CHANGELOG.md](CHANGELOG.md).
 
 ## Limitações
 
