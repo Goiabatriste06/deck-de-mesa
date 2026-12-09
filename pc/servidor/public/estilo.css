@@ -45,9 +45,9 @@ nav button.atual { background: var(--elevado); color: var(--texto); }
 #cheia { margin-top: auto; }
 #bt:not([hidden]) ~ #cheia { margin-top: 0; }
 /* bateria dos aparelhos: só o desenho e a porcentagem */
-#bt { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px 0; }
+#bt { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px 0; }
 .bt { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11px; font-weight: 500; color: var(--fraco); }
-.bt svg { width: 18px; height: 18px; }
+.bt i { width: 30px; height: 30px; background: currentColor; -webkit-mask: var(--icone) center / contain no-repeat; mask: var(--icone) center / contain no-repeat; }
 .bt.baixa { color: var(--alerta); }
 :fullscreen #cheia { display: none; }
 #selo { position: absolute; top: 5px; right: 8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--texto); color: var(--noite); font-size: 11px; font-weight: 600; line-height: 18px; }

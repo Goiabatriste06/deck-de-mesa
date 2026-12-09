@@ -28,7 +28,7 @@ O app do PC cuida do pareamento, dos e-mails e dos atalhos:
 - **E-mails:** os últimos recebidos no Outlook. Quando chega um novo, aparece uma faixa no topo, o celular vibra e toca um aviso. Dá para mostrar só o remetente, ou desligar.
 - **Player:** capa, título, artista e barra de progresso do que estiver tocando (Spotify ou qualquer player do Windows), com anterior, tocar/pausar, próxima e volume.
 - **Uso do PC:** processador, placa de vídeo, memória e rede, em tempo real.
-- **Bateria dos aparelhos Bluetooth:** na lateral, só o desenho (controle, fone, mouse ou teclado) e a porcentagem. Fica vermelho quando está em 20% ou menos.
+- **Bateria dos aparelhos Bluetooth:** na lateral, só o desenho (controle, fone, mouse, caixa de som ou teclado) e a porcentagem. Aparece apenas o que estiver conectado naquele momento. Fica vermelho quando está em 20% ou menos.
 
 **Tela de e-mails**
 - Lista compacta com remetente, assunto e hora, e um botão para abrir o Outlook no PC.

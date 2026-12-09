@@ -113,13 +113,7 @@ $('app').addEventListener('touchend', (e) => {
 }, { passive: true });
 
 // ---------- bateria dos aparelhos Bluetooth ----------
-const ICONES_BT = {
-  controle: 'M7 8h10a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L14.5 13h-5l-1.1 1.8A3 3 0 0 1 3 13v-1a4 4 0 0 1 4-4zM8 10.5v3M6.5 12h3M16 11.500h.01M18 13h.01',
-  fone: 'M4 15v-3a8 8 0 0 1 16 0v3M4 15h4v6H6a2 2 0 0 1-2-2zM20 15h-4v6h2a2 2 0 0 0 2-2z',
-  mouse: 'M12 3a5 5 0 0 1 5 5v8a5 5 0 0 1-10 0V8a5 5 0 0 1 5-5zM12 3v6',
-  teclado: 'M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M7 14h10',
-  bluetooth: 'M7 8l10 8-5 4V4l5 4-10 8',
-};
+const ARQUIVOS_BT = { controle: 'png', fone: 'png', mouse: 'png', caixa: 'png', teclado: 'svg', bluetooth: 'svg' };
 let marcaBt = '';
 function preencherBluetooth(lista = []) {
   const marca = JSON.stringify(lista);
@@ -130,14 +124,12 @@ function preencherBluetooth(lista = []) {
     const d = document.createElement('div');
     d.className = x.nivel <= 20 ? 'bt baixa' : 'bt';
     d.title = `${x.nivel}%`;
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    const traco = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    traco.setAttribute('d', ICONES_BT[x.tipo] ?? ICONES_BT.bluetooth);
-    svg.append(traco);
+    const tipo = ARQUIVOS_BT[x.tipo] ? x.tipo : 'bluetooth';
+    const desenho = document.createElement('i');
+    desenho.style.setProperty('--icone', `url(/icones/${tipo}.${ARQUIVOS_BT[tipo]})`);
     const n = document.createElement('span');
     n.textContent = `${x.nivel}%`;
-    d.append(svg, n);
+    d.append(desenho, n);
     return d;
   }));
 }
