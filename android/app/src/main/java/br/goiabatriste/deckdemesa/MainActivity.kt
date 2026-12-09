@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        raiz = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#0E1830")) }
+        raiz = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#121214")) }
         setContentView(raiz)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -199,7 +199,7 @@ class MainActivity : ComponentActivity() {
     private fun abrirPainel(pc: Pc, codigo: String? = null) {
         limpar()
         val v = WebView(this)
-        v.setBackgroundColor(Color.parseColor("#0E1830"))
+        v.setBackgroundColor(Color.parseColor("#121214"))
         v.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -293,14 +293,14 @@ class MainActivity : ComponentActivity() {
         coluna.addView(TextView(this).apply {
             text = titulo
             textSize = 24f
-            setTextColor(Color.parseColor("#F0F4FC"))
+            setTextColor(Color.parseColor("#ECECEE"))
             gravity = Gravity.CENTER
         })
         if (texto != null) {
             coluna.addView(TextView(this).apply {
                 text = texto
                 textSize = 15f
-                setTextColor(Color.parseColor("#9AABD0"))
+                setTextColor(Color.parseColor("#8D8D95"))
                 gravity = Gravity.CENTER
                 setPadding(0, px(10), 0, px(10))
             })
@@ -311,10 +311,10 @@ class MainActivity : ComponentActivity() {
                 isAllCaps = false
                 textSize = 16f
                 stateListAnimator = null
-                setTextColor(Color.parseColor(if (i == 0) "#0E1830" else "#F0F4FC"))
+                setTextColor(Color.parseColor(if (i == 0) "#121214" else "#ECECEE"))
                 background = GradientDrawable().apply {
-                    cornerRadius = 6 * dp
-                    setColor(Color.parseColor(if (i == 0) "#FFC233" else "#17254A"))
+                    cornerRadius = 14 * dp
+                    setColor(Color.parseColor(if (i == 0) "#E9E6DF" else "#242428"))
                 }
                 setOnClickListener { acao() }
             }

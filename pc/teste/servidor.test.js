@@ -33,7 +33,7 @@ const parear = (codigo, headers) => chamar('/api/parear', { metodo: 'POST', corp
 assert.equal((await chamar('/')).status, 200);
 assert.equal((await chamar('/api/status')).status, 401);
 assert.equal((await chamar('/api/outlook', { metodo: 'POST', corpo: {} })).status, 401, 'sem parear não abre nada');
-for (const f of ['/fontes/barlow-latin-400.woff2', '/fontes/barlow-condensed-latin-700.woff2']) assert.equal((await chamar(f)).headers['content-type'], 'font/woff2');
+for (const f of ['/fontes/geist-300.woff2', '/fontes/geist-500.woff2']) assert.equal((await chamar(f)).headers['content-type'], 'font/woff2');
 assert.equal((await parear('00000000')).status, 410, 'sem código gerado ninguém pareia');
 
 const { codigo } = s.novoCodigo();

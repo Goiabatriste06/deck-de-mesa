@@ -30,7 +30,7 @@ jobs:
           foreach ($i in 1..30) {
             Start-Sleep 1
             $pagina = curl.exe -sk https://127.0.0.1:3443/ -o NUL -w '%{http_code}'
-            $fonte = curl.exe -sk https://127.0.0.1:3443/fontes/barlow-latin-400.woff2 -o NUL -w '%{http_code}'
+            $fonte = curl.exe -sk https://127.0.0.1:3443/fontes/geist-400.woff2 -o NUL -w '%{http_code}'
             if ($pagina -eq '200' -and $fonte -eq '200') { $ok = $true; break }
           }
           Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue

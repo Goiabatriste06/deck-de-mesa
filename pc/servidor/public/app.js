@@ -252,9 +252,9 @@ function guardarFoco(v) {
 }
 let botoes = [];
 const GRUPOS = [
-  ['Capturar', '#FF9466', ['print', 'gravar', 'bug', 'anonima']],
-  ['Reunião', '#6FB7FF', ['reuniao', 'mic', 'audio', 'teams']],
-  ['Rotina', '#52D6A0', ['dia', 'foco', 'spotify', 'bloquear']],
+  ['Capturar', '', ['print', 'gravar', 'bug', 'anonima']],
+  ['Reunião', '', ['reuniao', 'mic', 'audio', 'teams']],
+  ['Rotina', '', ['dia', 'foco', 'spotify', 'bloquear']],
 ];
 
 function rotular() {

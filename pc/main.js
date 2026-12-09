@@ -18,7 +18,7 @@ function abrir() {
   if (janela) { janela.show(); janela.focus(); return; }
   janela = new BrowserWindow({
     width: 860, height: 600, minWidth: 720, minHeight: 520,
-    title: 'Deck de Mesa', backgroundColor: '#0E1830', autoHideMenuBar: true,
+    title: 'Deck de Mesa', backgroundColor: '#121214', autoHideMenuBar: true,
     icon: path.join(RAIZ, 'icone.png'),
     webPreferences: { preload: path.join(RAIZ, 'janela', 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });

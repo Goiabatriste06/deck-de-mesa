@@ -74,8 +74,7 @@ const arquivos = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/estilo.css': ['estilo.css', 'text/css; charset=utf-8'],
-  ...Object.fromEntries(['barlow-latin-400', 'barlow-latin-600', 'barlow-condensed-latin-500', 'barlow-condensed-latin-700']
-    .map((f) => [`/fontes/${f}.woff2`, [`fontes/${f}-normal.woff2`, 'font/woff2']])),
+  ...Object.fromEntries([300, 400, 500, 600].map((w) => [`/fontes/geist-${w}.woff2`, [`fontes/geist-${w}.woff2`, 'font/woff2']])),
 };
 
 export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, aoMudar = () => {} }) {
