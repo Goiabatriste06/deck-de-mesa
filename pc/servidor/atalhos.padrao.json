@@ -1,0 +1,21 @@
+[
+  { "id": "print", "nome": "Print de área", "tipo": "tecla", "teclas": ["win", "shift", "s"] },
+  { "id": "gravar", "nome": "Gravar tela", "tipo": "tecla", "teclas": ["win", "shift", "r"] },
+  { "id": "bug", "nome": "Obsidian", "tipo": "abrir", "alvo": "obsidian://open" },
+  { "id": "anonima", "nome": "Janela anônima", "tipo": "abrir", "alvo": "msedge", "args": ["--inprivate"] },
+  { "id": "reuniao", "nome": "Reunião", "passos": [
+    { "tipo": "pausar" },
+    { "tipo": "mic", "mudo": true },
+    { "tipo": "abrir", "alvo": "msteams:" }
+  ] },
+  { "id": "foco", "nome": "Foco 25 min", "tipo": "foco", "minutos": 25 },
+  { "id": "dia", "nome": "Começar o dia", "passos": [
+    { "tipo": "abrir", "alvo": "msteams:" },
+    { "tipo": "abrir", "alvo": "https://outlook.office.com/mail/" }
+  ] },
+  { "id": "teams", "nome": "Teams", "tipo": "abrir", "alvo": "msteams:" },
+  { "id": "spotify", "nome": "Spotify", "tipo": "abrir", "alvo": "spotify:" },
+  { "id": "mic", "nome": "Microfone", "tipo": "mic" },
+  { "id": "audio", "nome": "Saída de áudio", "tipo": "abrir", "alvo": "ms-settings:sound" },
+  { "id": "bloquear", "nome": "Bloquear PC", "tipo": "bloquear", "confirmar": true }
+]

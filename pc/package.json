@@ -1,0 +1,41 @@
+{
+  "name": "deck-de-mesa",
+  "productName": "Deck de Mesa",
+  "version": "1.1.0",
+  "description": "Painel e atalhos no celular, conectado ao PC por Wi-Fi",
+  "author": "Goiabatriste06",
+  "private": true,
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node teste/emails.test.js && node teste/servidor.test.js",
+    "dist": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "br.goiabatriste.deckdemesa",
+    "files": [
+      "main.js",
+      "icone.png",
+      "janela/**",
+      "servidor/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icone.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "DeckDeMesa-Setup-${version}.exe"
+    }
+  },
+  "dependencies": {
+    "qrcode": "1.5.4",
+    "selfsigned": "5.5.0"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  }
+}

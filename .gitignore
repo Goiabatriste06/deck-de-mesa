@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dados/
+*.pem
+*.keystore
+.gradle/
+build/
+local.properties
