@@ -68,3 +68,32 @@ jobs:
           name: DeckDeMesa-Android
           path: DeckDeMesa.apk
           if-no-files-found: error
+
+  publicar:
+    name: Publicar downloads
+    needs: [pc, android]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          path: arquivos
+      - name: Criar ou atualizar a versão
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          versao=$(node -p "require('./pc/package.json').version")
+          tag="v$versao"
+          cp arquivos/DeckDeMesa-PC/*.exe DeckDeMesa-Setup.exe
+          cp arquivos/DeckDeMesa-Android/DeckDeMesa.apk DeckDeMesa.apk
+          sha256sum DeckDeMesa-Setup.exe DeckDeMesa.apk > SHA256SUMS.txt
+          notas="Versão $versao. Veja o que mudou em CHANGELOG.md."
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" DeckDeMesa-Setup.exe DeckDeMesa.apk SHA256SUMS.txt --clobber
+          else
+            gh release create "$tag" DeckDeMesa-Setup.exe DeckDeMesa.apk SHA256SUMS.txt \
+              --target "$GITHUB_SHA" --title "Deck de Mesa $versao" --notes "$notas" --latest
+          fi
