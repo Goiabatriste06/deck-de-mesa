@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import selfsigned from 'selfsigned';
 import { iniciarSensores, lerSensores } from './sensores.js';
 import { iniciarControle, lerControle, pedir, executar, lerAtalhos, lerCapa, definirPasta } from './controle.js';
+import { iniciarEmails, definirModo, lerEmails, MODOS } from './emails.js';
 
 const RAIZ = path.dirname(fileURLToPath(import.meta.url));
 const VALIDADE_CODIGO = 2 * 60 * 1000;
@@ -70,9 +71,11 @@ function lerJson(req) {
 }
 
 const arquivos = {
-  '/': ['index.html', 'text/html'],
-  '/app.js': ['app.js', 'text/javascript'],
-  '/estilo.css': ['estilo.css', 'text/css'],
+  '/': ['index.html', 'text/html; charset=utf-8'],
+  '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/estilo.css': ['estilo.css', 'text/css; charset=utf-8'],
+  ...Object.fromEntries(['barlow-latin-400', 'barlow-latin-600', 'barlow-condensed-latin-500', 'barlow-condensed-latin-700']
+    .map((f) => [`/fontes/${f}.woff2`, [`fontes/${f}-normal.woff2`, 'font/woff2']])),
 };
 
 export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, aoMudar = () => {} }) {
@@ -83,6 +86,11 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
   let aparelhos = [];
   try { aparelhos = JSON.parse(fs.readFileSync(arqAparelhos, 'utf8')); } catch {}
   const salvar = () => fs.writeFileSync(arqAparelhos, JSON.stringify(aparelhos, null, 2));
+
+  const arqConfig = path.join(pasta, 'config.json');
+  let config = { emails: 'completo' };
+  try { config = { ...config, ...JSON.parse(fs.readFileSync(arqConfig, 'utf8')) }; } catch {}
+  if (!MODOS.includes(config.emails)) config.emails = 'completo';
 
   // O código só existe quando o dono do PC pede, vale 2 minutos e serve uma vez.
   let pareamento = null;
@@ -142,6 +150,8 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
       r = await pedir({ c: 'midia', acao: corpo.acao });
     } else if (rota === '/api/volume' && Number.isInteger(corpo?.valor) && corpo.valor >= 0 && corpo.valor <= 100) {
       r = await pedir({ c: 'volume', valor: corpo.valor });
+    } else if (rota === '/api/outlook') {
+      r = await pedir({ c: 'outlook' });
     } else {
       return responder(res, 400, { erro: 'Pedido inválido.' });
     }
@@ -156,14 +166,14 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     const rota = req.url.split('?')[0];
     if (req.method === 'GET' && Object.hasOwn(arquivos, rota)) {
       const [nome, tipo] = arquivos[rota];
-      res.writeHead(200, { ...cabecalhos, 'Content-Type': `${tipo}; charset=utf-8` });
+      res.writeHead(200, { ...cabecalhos, 'Content-Type': tipo });
       return res.end(fs.readFileSync(path.join(RAIZ, 'public', nome)));
     }
     if (req.method === 'POST' && rota === '/api/parear') return parear(req, res);
-    if (req.method === 'POST' && ['/api/atalho', '/api/midia', '/api/volume'].includes(rota)) return comando(req, res, rota);
+    if (req.method === 'POST' && ['/api/atalho', '/api/midia', '/api/volume', '/api/outlook'].includes(rota)) return comando(req, res, rota);
     if (req.method === 'GET' && ['/api/status', '/api/capa', '/api/atalhos'].includes(rota)) {
       if (!autorizado(req)) return responder(res, 401, { erro: 'Não pareado.' });
-      if (rota === '/api/status') return responder(res, 200, { ...lerSensores(), ...lerControle() });
+      if (rota === '/api/status') return responder(res, 200, { ...lerSensores(), ...lerControle(), emails: lerEmails() });
       if (rota === '/api/atalhos') {
         // o celular recebe só o necessário para desenhar o botão
         return responder(res, 200, lerAtalhos().map(({ id, nome, tipo, minutos, confirmar }) => ({ id, nome, tipo, minutos, confirmar })));
@@ -203,6 +213,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
 
   iniciarSensores();
   iniciarControle();
+  const pararEmails = iniciarEmails(config.emails);
 
   return {
     porta,
@@ -211,6 +222,14 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     codigoAtual,
     aparelhos: () => aparelhos.map(({ desde, ip }) => ({ desde, ip })),
     revogar() { aparelhos = []; pareamento = null; salvar(); aoMudar(); },
-    fechar() { servidor.close(); busca.close(); },
+    emails: () => ({ modo: config.emails, ...lerEmails() }),
+    definirModoEmails(modo) {
+      if (!MODOS.includes(modo)) return;
+      config.emails = modo;
+      fs.writeFileSync(arqConfig, JSON.stringify(config, null, 2));
+      definirModo(modo);
+    },
+    testarEmail: () => pedir({ c: 'testeEmail' }),
+    fechar() { pararEmails(); servidor.close(); busca.close(); },
   };
 }

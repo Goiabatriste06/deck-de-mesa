@@ -83,15 +83,20 @@ async function enviar(rota, corpo) {
   }
 }
 
-// ---------- páginas (toque nos pontinhos ou arraste) ----------
-let pagina = 0;
-function irPara(n) {
-  pagina = Math.max(0, Math.min(1, n));
-  $('painel').hidden = pagina !== 0;
-  $('atalhos').hidden = pagina !== 1;
-  document.querySelectorAll('[data-pagina]').forEach((b) => b.classList.toggle('atual', Number(b.dataset.pagina) === pagina));
+// ---------- telas (toque no menu ou arraste) ----------
+const PAGINAS = ['painel', 'emails', 'atalhos'];
+let pagina = 'painel';
+function irPara(nome) {
+  pagina = nome;
+  for (const p of PAGINAS) $(p).hidden = p !== nome;
+  document.querySelectorAll('[data-pagina]').forEach((b) => b.classList.toggle('atual', b.dataset.pagina === nome));
 }
-document.querySelectorAll('[data-pagina]').forEach((b) => b.addEventListener('click', () => irPara(Number(b.dataset.pagina))));
+// ao sair da tela de e-mails, os novos passam a contar como vistos
+function trocar(nome) {
+  if (pagina === 'emails' && nome !== 'emails') marcarVistos();
+  irPara(nome);
+}
+document.querySelectorAll('[data-pagina]').forEach((b) => b.addEventListener('click', () => trocar(b.dataset.pagina)));
 let toque = null;
 $('app').addEventListener('touchstart', (e) => {
   toque = e.target.id === 'volume' ? null : e.touches[0];
@@ -100,9 +105,127 @@ $('app').addEventListener('touchend', (e) => {
   if (!toque) return;
   const dx = e.changedTouches[0].clientX - toque.clientX;
   const dy = e.changedTouches[0].clientY - toque.clientY;
-  if (Math.abs(dx) > 80 && Math.abs(dx) > 2 * Math.abs(dy)) irPara(pagina + (dx < 0 ? 1 : -1));
+  if (Math.abs(dx) > 80 && Math.abs(dx) > 2 * Math.abs(dy)) {
+    const n = Math.max(0, Math.min(PAGINAS.length - 1, PAGINAS.indexOf(pagina) + (dx < 0 ? 1 : -1)));
+    trocar(PAGINAS[n]);
+  }
   toque = null;
 }, { passive: true });
+
+// ---------- e-mails ----------
+const novos = new Set();
+const conhecidos = new Set();
+let maisRecente = null;
+let caixa = { estado: 'ok', lista: [] };
+let somLigado = true;
+try { somLigado = localStorage.getItem('som') !== 'nao'; } catch {}
+
+const SEM_EMAILS = {
+  ok: 'Nenhum e-mail novo.',
+  desligado: 'E-mails desligados. Ligue em E-mails, no app do PC.',
+  bloqueado: 'O Windows está bloqueando as notificações. Veja em E-mails, no app do PC.',
+  indisponivel: 'Não consegui ler os e-mails no PC.',
+};
+
+function linhaEmail(e) {
+  const li = document.createElement('li');
+  li.className = novos.has(e.id) ? 'email nova' : 'email';
+  const d = new Date(e.quando);
+  const hoje = d.toDateString() === new Date().toDateString();
+  const hora = document.createElement('time');
+  hora.textContent = d.toLocaleString('pt-BR', hoje ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit' });
+  const de = document.createElement('b');
+  de.textContent = e.de;
+  const assunto = document.createElement('span');
+  assunto.textContent = e.assunto || ' ';
+  li.append(hora, de, assunto);
+  return li;
+}
+
+let desenhado = '';
+function desenharEmails() {
+  const { estado, lista } = caixa;
+  const marca = JSON.stringify([estado, lista, [...novos], new Date().toDateString()]);
+  if (marca === desenhado) return;
+  desenhado = marca;
+  for (const [id, max] of [['resumo', 3], ['lista', 8]]) {
+    if (lista.length) $(id).replaceChildren(...lista.slice(0, max).map(linhaEmail));
+    else {
+      const li = document.createElement('li');
+      li.className = 'vazio';
+      li.textContent = SEM_EMAILS[estado] ?? SEM_EMAILS.indisponivel;
+      $(id).replaceChildren(li);
+    }
+  }
+  $('contagem').textContent = novos.size ? `${novos.size} ${novos.size > 1 ? 'novos' : 'novo'}` : '';
+  $('selo').hidden = !lista.length;
+  $('selo').textContent = lista.length;
+}
+
+let audio = null;
+function apitar() {
+  if (!somLigado) return;
+  try {
+    audio ??= new AudioContext();
+    audio.resume();
+    [[880, 0], [1320, 0.16]].forEach(([nota, atraso]) => {
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      o.frequency.value = nota;
+      g.gain.setValueAtTime(0.15, audio.currentTime + atraso);
+      g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + atraso + 0.15);
+      o.connect(g).connect(audio.destination);
+      o.start(audio.currentTime + atraso);
+      o.stop(audio.currentTime + atraso + 0.16);
+    });
+  } catch {}
+}
+
+let prazoChegou;
+function avisarEmail(e) {
+  $('chegouDe').textContent = e.de;
+  $('chegouAssunto').textContent = e.assunto;
+  $('chegou').hidden = false;
+  clearTimeout(prazoChegou);
+  prazoChegou = setTimeout(() => { $('chegou').hidden = true; }, 12000);
+  navigator.vibrate?.([200, 100, 200]);
+  apitar();
+}
+
+function preencherEmails(emails) {
+  caixa = emails ?? { estado: 'indisponivel', lista: [] };
+  const primeira = maisRecente === null;
+  // "novo" é o que chegou depois de tudo que já foi visto, não o que só reapareceu na lista
+  const chegaram = primeira ? [] : caixa.lista.filter((e) => !conhecidos.has(e.id) && e.quando > maisRecente);
+  caixa.lista.forEach((e) => conhecidos.add(e.id));
+  maisRecente = Math.max(maisRecente ?? 0, ...caixa.lista.map((e) => e.quando));
+  chegaram.forEach((e) => novos.add(e.id));
+  for (const id of novos) if (!caixa.lista.some((e) => e.id === id)) novos.delete(id);
+  desenharEmails();
+  if (chegaram.length) avisarEmail(chegaram[0]);
+}
+
+function marcarVistos() {
+  novos.clear();
+  $('chegou').hidden = true;
+  desenharEmails();
+}
+$('chegou').addEventListener('click', () => { $('chegou').hidden = true; irPara('emails'); });
+document.querySelector('.chegadas').addEventListener('click', () => irPara('emails'));
+$('abrirOutlook').addEventListener('click', async () => {
+  if (await enviar('/api/outlook', {})) { marcarVistos(); recado('Outlook aberto no PC.'); }
+});
+function mostrarSom() {
+  $('som').textContent = somLigado ? 'Som ligado' : 'Som desligado';
+  $('som').setAttribute('aria-pressed', String(somLigado));
+}
+$('som').addEventListener('click', () => {
+  somLigado = !somLigado;
+  try { localStorage.setItem('som', somLigado ? 'sim' : 'nao'); } catch {}
+  mostrarSom();
+  apitar();
+});
+mostrarSom();
 
 // ---------- atalhos ----------
 const ICONES = {
@@ -128,6 +251,11 @@ function guardarFoco(v) {
   try { localStorage.setItem('fimFoco', String(v)); } catch {}
 }
 let botoes = [];
+const GRUPOS = [
+  ['Capturar', '#FF9466', ['print', 'gravar', 'bug', 'anonima']],
+  ['Reunião', '#6FB7FF', ['reuniao', 'mic', 'audio', 'teams']],
+  ['Rotina', '#52D6A0', ['dia', 'foco', 'spotify', 'bloquear']],
+];
 
 function rotular() {
   for (const { a, b, texto } of botoes) {
@@ -157,7 +285,6 @@ async function carregarAtalhos() {
   botoes = lista.slice(0, 12).map((a) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = ICONES[a.id] ? a.id : 'audio';
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     const traco = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -185,7 +312,15 @@ async function carregarAtalhos() {
     });
     return { a, b, texto };
   });
-  $('atalhos').replaceChildren(...botoes.map((x) => x.b));
+  $('atalhos').replaceChildren(...GRUPOS.map(([nome, cor, ids]) => {
+    const grupo = document.createElement('section');
+    grupo.className = 'grupo';
+    grupo.style.setProperty('--cor', cor);
+    const titulo = document.createElement('h2');
+    titulo.textContent = nome;
+    grupo.append(titulo, ...ids.flatMap((id) => botoes.filter((x) => x.a.id === id).map((x) => x.b)));
+    return grupo;
+  }));
   rotular();
 }
 
@@ -213,8 +348,8 @@ function preencherControle(d) {
   $('duracao').textContent = m?.duracao ? minutos(m.duracao) : '';
   $('titulo').textContent = m?.titulo || 'Nada tocando';
   $('artista').textContent = m?.artista || '';
-  $('fonte').textContent = /spotify/i.test(m?.app ?? '') ? 'SPOTIFY' : 'PLAYER';
-  $('tocar').textContent = m?.tocando ? '⏸' : '▶';
+  $('fonte').textContent = /spotify/i.test(m?.app ?? '') ? 'Spotify' : '';
+  $('iconeTocar').setAttribute('d', m?.tocando ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M7 4v16l13-8z');
   $('progresso').style.width = m?.duracao ? `${Math.min(100, (100 * m.posicao) / m.duracao)}%` : '0';
   if (d.volume != null && Date.now() - mexendoVolume > 3000) {
     $('volume').value = d.volume;
@@ -224,18 +359,15 @@ function preencherControle(d) {
   rotular();
 }
 
-const historico = { cpu: [], gpu: [], ram: [], rede: [] };
 const virgula = (n, casas = 1) => n.toFixed(casas).replace('.', ',');
 const GB = 1024 ** 3;
+const picosRede = [];
 
-function grafico(id, valor, teto) {
-  if (valor == null) return;
-  const h = historico[id];
-  h.push(valor);
-  if (h.length > 30) h.shift();
-  const max = teto ?? Math.max(...h, 1);
-  $(`${id}Linha`).setAttribute('d', h.map((v, i) =>
-    `${i ? 'L' : 'M'}${((i / 29) * 100).toFixed(1)} ${(19 - (Math.min(v, max) / max) * 18).toFixed(1)}`).join(''));
+function carga(id, pct, avisa = true) {
+  const barra = $(`${id}Carga`);
+  const v = Math.max(0, Math.min(100, pct ?? 0));
+  barra.style.width = `${Math.ceil(v / 10) * 10}%`;
+  barra.classList.toggle('cheia', avisa && v >= 90);
 }
 
 function velocidade(bytes) {
@@ -257,26 +389,29 @@ function descricao(codigo) {
 function preencher(d) {
   $('cpuValor').textContent = d.cpu.uso ?? '—';
   $('cpuDetalhe').textContent = d.cpu.nome;
-  grafico('cpu', d.cpu.uso, 100);
+  carga('cpu', d.cpu.uso);
 
   $('gpuValor').textContent = d.gpu?.uso ?? '—';
   const sensores = [d.gpu?.temp != null && `${d.gpu.temp} °C`, d.gpu?.watts != null && `${d.gpu.watts} W`].filter(Boolean);
   $('gpuDetalhe').textContent = sensores.length ? sensores.join(' · ') : d.gpu?.nome ?? 'Sem leitura';
-  grafico('gpu', d.gpu?.uso, 100);
+  carga('gpu', d.gpu?.uso);
 
   const pct = Math.round((100 * d.ram.usada) / d.ram.total);
   $('ramValor').textContent = virgula(d.ram.usada / GB);
   $('ramDetalhe').textContent = `${pct}% de ${virgula(d.ram.total / GB)} GB`;
-  grafico('ram', pct, 100);
+  carga('ram', pct);
 
   if (d.rede) {
     const [v, un] = velocidade(d.rede.desce);
     $('redeValor').textContent = v;
     $('redeUn').textContent = un;
     $('redeDetalhe').textContent = `↓ baixando · ↑ ${velocidade(d.rede.sobe).join(' ')}`;
-    grafico('rede', d.rede.desce);
+    picosRede.push(d.rede.desce);
+    if (picosRede.length > 60) picosRede.shift();
+    carga('rede', (100 * d.rede.desce) / Math.max(...picosRede, 1024 ** 2), false);
   } else {
     $('redeValor').textContent = '—';
+    carga('rede', 0);
     $('redeDetalhe').textContent = 'Sem leitura';
   }
 
@@ -289,7 +424,7 @@ function preencher(d) {
 function conexao(ok) {
   $('ponto').classList.toggle('ok', ok);
   $('app').classList.toggle('parado', !ok);
-  if (!ok) $('statusTexto').textContent = 'SEM CONEXÃO COM O PC · dados parados';
+  if (!ok) $('statusTexto').textContent = 'Sem conexão com o PC. Dados parados.';
 }
 
 let ocupado = false;
@@ -303,9 +438,10 @@ async function atualizar() {
     const d = await r.json();
     mostrar('painel');
     conexao(true);
-    $('statusTexto').textContent = `${d.pc} · Wi-Fi${d.micMudo ? ' · MIC MUTADO' : ''}`;
+    $('statusTexto').textContent = d.micMudo ? `${d.pc} conectado, microfone mutado` : `${d.pc} conectado`;
     preencher(d);
     preencherControle(d);
+    preencherEmails(d.emails);
   } catch {
     if ($('parear').hidden) { mostrar('painel'); conexao(false); }
     else if ($('app').hidden) { mostrar('painel'); conexao(false); }
@@ -317,7 +453,6 @@ async function atualizar() {
 function relogio() {
   const d = new Date();
   $('hora').textContent = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  $('seg').textContent = String(d.getSeconds()).padStart(2, '0');
   $('data').textContent = d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 

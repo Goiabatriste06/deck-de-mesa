@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        raiz = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#0A0A0D")) }
+        raiz = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#0E1830")) }
         setContentView(raiz)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -199,7 +199,7 @@ class MainActivity : ComponentActivity() {
     private fun abrirPainel(pc: Pc, codigo: String? = null) {
         limpar()
         val v = WebView(this)
-        v.setBackgroundColor(Color.parseColor("#0A0A0D"))
+        v.setBackgroundColor(Color.parseColor("#0E1830"))
         v.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -207,6 +207,7 @@ class MainActivity : ComponentActivity() {
             allowContentAccess = false
             setSupportZoom(false)
             textZoom = 100
+            mediaPlaybackRequiresUserGesture = false // aviso sonoro de e-mail
             userAgentString = "$userAgentString DeckApp"
         }
         v.webViewClient = object : WebViewClient() {
@@ -292,14 +293,14 @@ class MainActivity : ComponentActivity() {
         coluna.addView(TextView(this).apply {
             text = titulo
             textSize = 24f
-            setTextColor(Color.parseColor("#F2F2F4"))
+            setTextColor(Color.parseColor("#F0F4FC"))
             gravity = Gravity.CENTER
         })
         if (texto != null) {
             coluna.addView(TextView(this).apply {
                 text = texto
                 textSize = 15f
-                setTextColor(Color.parseColor("#A3A3AD"))
+                setTextColor(Color.parseColor("#9AABD0"))
                 gravity = Gravity.CENTER
                 setPadding(0, px(10), 0, px(10))
             })
@@ -310,10 +311,10 @@ class MainActivity : ComponentActivity() {
                 isAllCaps = false
                 textSize = 16f
                 stateListAnimator = null
-                setTextColor(Color.parseColor(if (i == 0) "#0A0A0D" else "#F2F2F4"))
+                setTextColor(Color.parseColor(if (i == 0) "#0E1830" else "#F0F4FC"))
                 background = GradientDrawable().apply {
-                    cornerRadius = 14 * dp
-                    setColor(Color.parseColor(if (i == 0) "#4ADE80" else "#1D1D23"))
+                    cornerRadius = 6 * dp
+                    setColor(Color.parseColor(if (i == 0) "#FFC233" else "#17254A"))
                 }
                 setOnClickListener { acao() }
             }

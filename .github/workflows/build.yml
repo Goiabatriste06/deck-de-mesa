@@ -22,6 +22,20 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run dist
+      - name: Conferir o app empacotado
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath 'dist/win-unpacked/Deck de Mesa.exe' -PassThru
+          $ok = $false
+          foreach ($i in 1..30) {
+            Start-Sleep 1
+            $pagina = curl.exe -sk https://127.0.0.1:3443/ -o NUL -w '%{http_code}'
+            $fonte = curl.exe -sk https://127.0.0.1:3443/fontes/barlow-latin-400.woff2 -o NUL -w '%{http_code}'
+            if ($pagina -eq '200' -and $fonte -eq '200') { $ok = $true; break }
+          }
+          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { throw 'o app instalado não respondeu' }
+          'app empacotado respondeu'
       - uses: actions/upload-artifact@v7
         with:
           name: DeckDeMesa-PC

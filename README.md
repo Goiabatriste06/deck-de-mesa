@@ -1,7 +1,7 @@
 # Deck de Mesa
 
-Um celular parado vira painel e stream deck na mesa: player do Spotify, clima,
-uso do PC e botões de atalho. O PC e o celular conversam só pela rede Wi-Fi local.
+Um celular parado vira um painel de mesa: e-mails do Outlook que chegam, player do
+Spotify, clima, uso do PC e botões de atalho. O PC e o celular conversam só pela rede Wi-Fi local.
 
 | Pasta | O que é | Tecnologia |
 |---|---|---|
@@ -34,6 +34,18 @@ Cada um vem dentro de um `.zip`.
 
 Se uma atualização do `.apk` for recusada, desinstale o app antigo e instale de novo.
 
+## E-mails
+
+O celular mostra remetente e assunto, avisa com faixa amarela, vibração e som.
+
+- **Outlook clássico:** deixe aberto; o app lê os não lidos.
+- **Outlook novo ou pelo site:** o app lê as notificações que o Windows recebe, então
+  as notificações precisam estar ligadas (no site, também no navegador).
+- Se a chave de privacidade de notificações do Windows estiver bloqueada, o app respeita
+  e avisa.
+
+Em **E-mails**, no app do PC, dá para mostrar só o remetente, desligar ou enviar um teste.
+
 ## Segurança
 
 - HTTPS com certificado próprio do PC; o app do celular só aceita o certificado
@@ -42,6 +54,7 @@ Se uma atualização do `.apk` for recusada, desinstale o app antigo e instale d
 - Cada aparelho recebe uma chave aleatória; o PC guarda apenas o hash.
 - O celular envia só o identificador do botão. Os comandos ficam definidos no PC.
 - Só atende endereços da rede local.
+- Do e-mail saem apenas remetente e assunto, só para o celular pareado.
 
 Em computador de empresa, peça autorização à TI antes de instalar.
 

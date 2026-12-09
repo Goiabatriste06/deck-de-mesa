@@ -1,6 +1,27 @@
 const $ = (id) => document.getElementById(id);
 let atual = null;
 
+function situacao(m) {
+  if (m.estado === 'desligado') return 'Desligado.';
+  if (m.estado === 'bloqueado') return 'O Windows está bloqueando o acesso às notificações. Abra a privacidade do Windows e permita, ou deixe o Outlook clássico aberto.';
+  if (m.estado === 'indisponivel') return 'Não consegui ler as notificações neste PC.';
+  return m.fonte === 'outlook' ? 'Lendo os não lidos do Outlook clássico.' : 'Lendo as notificações do Outlook que o Windows recebe.';
+}
+
+function mostrarEmails(m) {
+  if (document.activeElement !== $('modo')) $('modo').value = m.modo;
+  $('situacao').textContent = situacao(m);
+  $('detectados').replaceChildren(...(m.lista.length ? m.lista : [{ de: 'Nenhum e-mail agora', assunto: '' }]).map((x) => {
+    const tr = document.createElement('tr');
+    for (const texto of [x.de, x.assunto]) {
+      const td = document.createElement('td');
+      td.textContent = texto;
+      tr.append(td);
+    }
+    return tr;
+  }));
+}
+
 function mostrar(e) {
   atual = e;
   $('versao').textContent = `versão ${e.versao}`;
@@ -21,6 +42,7 @@ function mostrar(e) {
     }
     return tr;
   }));
+  mostrarEmails(e.emails);
   contar();
 }
 
@@ -67,6 +89,14 @@ document.querySelectorAll('[data-aba]').forEach((b) => b.addEventListener('click
   document.querySelectorAll('[data-aba]').forEach((x) => x.classList.toggle('atual', x === b));
   document.querySelectorAll('main section').forEach((s) => { s.hidden = s.id !== b.dataset.aba; });
 }));
+$('modo').addEventListener('change', () => window.deck.modoEmails($('modo').value).then(mostrar));
+$('privacidade').addEventListener('click', () => window.deck.privacidade());
+$('testar').addEventListener('click', async () => {
+  const r = await window.deck.testarEmail();
+  $('situacao').textContent = r.ok ? 'Teste enviado. Em alguns segundos ele aparece aqui e no celular.' : `Não deu certo: ${r.erro}`;
+});
+// a lista de e-mails se atualiza sozinha enquanto a aba está aberta
+setInterval(() => { if (!$('emails').hidden) window.deck.estado().then((e) => mostrarEmails(e.emails)); }, 5000);
 $('gerar').addEventListener('click', () => window.deck.gerarCodigo().then(mostrar));
 $('revogar').addEventListener('click', () => {
   if (confirm('Desconectar todos os celulares?')) window.deck.revogar().then(mostrar);

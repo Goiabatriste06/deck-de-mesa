@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, dialog } from 'electron';
+import { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, dialog, shell } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
@@ -18,7 +18,7 @@ function abrir() {
   if (janela) { janela.show(); janela.focus(); return; }
   janela = new BrowserWindow({
     width: 860, height: 600, minWidth: 720, minHeight: 520,
-    title: 'Deck de Mesa', backgroundColor: '#0A0A0D', autoHideMenuBar: true,
+    title: 'Deck de Mesa', backgroundColor: '#0E1830', autoHideMenuBar: true,
     icon: path.join(RAIZ, 'icone.png'),
     webPreferences: { preload: path.join(RAIZ, 'janela', 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
@@ -44,6 +44,7 @@ async function estado() {
     aparelhos: servidor.aparelhos(),
     autostart: app.getLoginItemSettings().openAtLogin,
     versao: app.getVersion(),
+    emails: servidor.emails(),
   };
 }
 
@@ -66,6 +67,10 @@ app.whenReady().then(async () => {
   ipcMain.handle('revogar', () => { servidor.revogar(); return estado(); });
   ipcMain.handle('atalhos', () => lerAtalhos());
   ipcMain.handle('salvarAtalhos', (_e, lista) => { if (Array.isArray(lista)) salvarAtalhos(lista); return lerAtalhos(); });
+  ipcMain.handle('modoEmails', (_e, modo) => { servidor.definirModoEmails(String(modo)); return estado(); });
+  ipcMain.handle('testarEmail', () => servidor.testarEmail());
+  // endereço fixo: a janela não escolhe o que o Windows abre
+  ipcMain.handle('privacidade', () => shell.openExternal('ms-settings:privacy-notifications'));
   ipcMain.handle('autostart', (_e, ligado) => {
     app.setLoginItemSettings({ openAtLogin: Boolean(ligado), args: ['--escondido'] });
     return estado();

@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { interpretar, lerNotificacoes, filtrar, bloqueadoPeloWindows } from '../servidor/emails.js';
+
+const toast = (textos, atribuicao = '') => `<toast><visual><binding template="ToastGeneric">${textos.map((t) => `<text>${t}</text>`).join('')}${atribuicao ? `<text placement="attribution">${atribuicao}</text>` : ''}</binding></visual></toast>`;
+
+// Outlook novo: remetente e assunto, sem o corpo
+const novo = interpretar(toast(['Maria Silva', 'Pátio &amp; docas &#233; hoje', 'corpo secreto']), 'Microsoft.OutlookForWindows_8wekyb3d8bbwe!Microsoft.OutlookforWindows');
+assert.deepEqual(novo, { de: 'Maria Silva', assunto: 'Pátio & docas é hoje' });
+
+// Outlook pelo site, no navegador: reconhecido pela origem
+assert.equal(interpretar(toast(['João', 'Relatório\ncorpo'], 'outlook.office.com'), 'Opera.exe').assunto, 'Relatório');
+
+// outras notificações não entram, nem site que só imita o nome
+assert.equal(interpretar(toast(['Promo', 'x'], 'loja.com'), 'Chrome'), null);
+assert.equal(interpretar(toast(['Golpe', 'x'], 'outlook.office.com.golpe.net'), 'Chrome'), null);
+assert.equal(interpretar(toast(['Fulano', 'olá outlook.office.com']), 'MSTeams'), null);
+
+// leitura de um banco no mesmo formato do Windows
+const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-mail-'));
+const arquivo = path.join(pasta, 'wpndatabase.db');
+const db = new DatabaseSync(arquivo);
+db.exec(`CREATE TABLE NotificationHandler (RecordId INTEGER PRIMARY KEY, PrimaryId TEXT);
+  CREATE TABLE Notification (Id INTEGER, HandlerId INTEGER, Type TEXT, Payload BLOB, ArrivalTime INTEGER);
+  INSERT INTO NotificationHandler VALUES (1, 'Microsoft.Office.OUTLOOK.EXE.15'), (2, 'Spotify');`);
+const filetime = (ms) => (BigInt(ms) + 11644473600000n) * 10000n;
+const por = db.prepare('INSERT INTO Notification VALUES (?, ?, ?, ?, ?)');
+por.run(10, 1, 'toast', Buffer.from(toast(['Ana', 'Primeiro'])), filetime(1_000_000));
+por.run(11, 1, 'toast', Buffer.from(toast(['Beto', 'Segundo'])), filetime(2_000_000));
+por.run(12, 2, 'toast', Buffer.from(toast(['Música', 'x'])), filetime(3_000_000));
+db.close();
+const lista = lerNotificacoes(arquivo);
+assert.deepEqual(lista.map((e) => [e.de, e.quando]), [['Beto', 2_000_000], ['Ana', 1_000_000]]);
+assert.ok(lista[0].id !== lista[1].id);
+
+// o que sai para o celular respeita a escolha de privacidade
+assert.equal(filtrar(lista, 'remetente')[0].assunto, '');
+assert.equal(filtrar(lista, 'completo')[0].assunto, 'Segundo');
+assert.deepEqual(filtrar(lista, 'desligado'), []);
+
+// a chave de privacidade do Windows manda
+assert.equal(bloqueadoPeloWindows(['    Value    REG_SZ    Allow', '']), false);
+assert.equal(bloqueadoPeloWindows(['    Value    REG_SZ    Allow', '    Value    REG_SZ    Deny']), true);
+
+fs.rmSync(pasta, { recursive: true, force: true });
+console.log('e-mails: todos os testes passaram');

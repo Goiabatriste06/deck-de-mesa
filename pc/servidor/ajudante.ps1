@@ -121,6 +121,24 @@ function NovoBug {
   Start-Process -FilePath 'notepad.exe' -ArgumentList ('"' + $arquivo + '"')
 }
 
+# Abre o Outlook que a pessoa usa: o classico, o novo ou o site
+function AbrirOutlook {
+  if (Get-Process -Name OUTLOOK -ErrorAction SilentlyContinue) { Start-Process -FilePath 'outlook.exe' }
+  elseif (Get-Process -Name olk -ErrorAction SilentlyContinue) { Start-Process -FilePath 'olk.exe' }
+  else { Start-Process -FilePath 'https://outlook.office.com/mail/' }
+}
+
+# Notificacao de exemplo, para conferir se ela chega ao celular
+function TesteEmail {
+  $null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+  $null = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime]
+  $xml = New-Object Windows.Data.Xml.Dom.XmlDocument
+  $hora = (Get-Date).ToString('HH:mm:ss')
+  $xml.LoadXml('<toast><visual><binding template="ToastGeneric"><text>Deck de Mesa</text><text>E-mail de teste das ' + $hora + '</text><text placement="attribution">outlook.office.com</text></binding></visual></toast>')
+  $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
+  [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show((New-Object Windows.UI.Notifications.ToastNotification $xml))
+}
+
 $codigos = @{ ctrl = 0x11; shift = 0x10; alt = 0x12; win = 0x5B; esc = 0x1B; enter = 0x0D; tab = 0x09; espaco = 0x20; printscreen = 0x2C }
 function Codigo($nome) {
   if ($codigos.ContainsKey($nome)) { return [byte]$codigos[$nome] }
@@ -149,6 +167,8 @@ while ($null -ne ($linha = [Console]::In.ReadLine())) {
       }
       'bloquear' { [void][Deck]::LockWorkStation() }
       'bug' { NovoBug }
+      'outlook' { AbrirOutlook }
+      'testeEmail' { TesteEmail }
       'capa' { $resposta.capa = Capa }
       'estado' {}
       default { throw 'pedido desconhecido' }
