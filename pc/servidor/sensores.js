@@ -2,9 +2,28 @@
 import os from 'node:os';
 import { spawn, execFile } from 'node:child_process';
 
-// Rio Verde - GO
-const LATITUDE = -17.7923;
-const LONGITUDE = -50.9192;
+// Cidade do clima. Começa em São Paulo e a pessoa troca nos Ajustes do app do PC.
+export const LOCAL_PADRAO = { nome: 'São Paulo, SP', lat: -23.5505, lon: -46.6333 };
+let local = LOCAL_PADRAO;
+
+export function definirLocal(novo) {
+  if (!Number.isFinite(novo?.lat) || !Number.isFinite(novo?.lon) || Math.abs(novo.lat) > 90 || Math.abs(novo.lon) > 180) return false;
+  local = { nome: String(novo.nome ?? '').slice(0, 80), lat: novo.lat, lon: novo.lon };
+  estado.clima = null;
+  buscarClima();
+  return true;
+}
+
+export async function buscarCidades(nome) {
+  const texto = String(nome ?? '').trim().slice(0, 60);
+  if (texto.length < 2) return [];
+  const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(texto)}&count=6&language=pt`, { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const j = await r.json();
+  return (j.results ?? []).map((c) => ({
+    nome: [c.name, c.admin1, c.country].filter(Boolean).join(', '), lat: c.latitude, lon: c.longitude,
+  }));
+}
 
 const estado = { cpu: null, gpu: null, rede: null, clima: null };
 
@@ -82,9 +101,9 @@ function iniciarWindows() {
 
 // ---------- clima (Open-Meteo, sem chave) ----------
 async function buscarClima() {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${LATITUDE}&longitude=${LONGITUDE}` +
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${local.lat}&longitude=${local.lon}` +
     '&current=temperature_2m,apparent_temperature,weather_code' +
-    '&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=America%2FSao_Paulo';
+    '&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto';
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -103,7 +122,8 @@ async function buscarClima() {
   }
 }
 
-export function iniciarSensores() {
+export function iniciarSensores(localSalvo) {
+  if (localSalvo) definirLocal(localSalvo);
   setInterval(medirCpu, 2000);
   if (process.platform === 'win32') {
     relogioNvidia = setInterval(medirNvidia, 2000);

@@ -6,7 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import selfsigned from 'selfsigned';
-import { iniciarSensores, lerSensores } from './sensores.js';
+import { iniciarSensores, lerSensores, definirLocal, buscarCidades, LOCAL_PADRAO } from './sensores.js';
 import { iniciarControle, lerControle, pedir, executar, lerAtalhos, lerCapa, definirPasta } from './controle.js';
 import { iniciarEmails, definirModo, lerEmails, MODOS } from './emails.js';
 
@@ -210,7 +210,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
   });
   busca.bind(portaBusca);
 
-  iniciarSensores();
+  iniciarSensores(config.local);
   iniciarControle();
   const pararEmails = iniciarEmails(config.emails);
 
@@ -227,6 +227,14 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
       config.emails = modo;
       fs.writeFileSync(arqConfig, JSON.stringify(config, null, 2));
       definirModo(modo);
+    },
+    local: () => config.local ?? LOCAL_PADRAO,
+    buscarCidades,
+    definirLocal(novo) {
+      if (!definirLocal(novo)) return false;
+      config.local = { nome: String(novo.nome ?? '').slice(0, 80), lat: novo.lat, lon: novo.lon };
+      fs.writeFileSync(arqConfig, JSON.stringify(config, null, 2));
+      return true;
     },
     testarEmail: () => pedir({ c: 'testeEmail' }),
     fechar() { pararEmails(); servidor.close(); busca.close(); },

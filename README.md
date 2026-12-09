@@ -1,68 +1,93 @@
 # Deck de Mesa
 
-Um celular parado vira um painel de mesa: e-mails do Outlook que chegam, player do
-Spotify, clima, uso do PC e botões de atalho. O PC e o celular conversam só pela rede Wi-Fi local.
+Transforma um celular Android parado em um painel de mesa para quem trabalha o dia inteiro no computador. Ele fica em pé ao lado do monitor e mostra o que importa sem você trocar de janela: e-mails novos do Outlook, a música que está tocando, o clima e quanto o PC está sendo exigido. Em outra tela, ficam botões de atalho, no estilo de um stream deck.
+
+Tudo conversa pela sua rede Wi-Fi. Não existe conta, nuvem nem servidor de terceiros: o celular fala direto com o seu PC.
+
+
+## O que ele faz
+
+**Painel**
+- Relógio, data e clima da cidade que você escolher.
+- **E-mails:** os últimos recebidos no Outlook. Quando chega um novo, aparece uma faixa no topo, o celular vibra e toca um aviso. Dá para mostrar só o remetente, ou desligar.
+- **Player:** capa, título, artista e barra de progresso do que estiver tocando (Spotify ou qualquer player do Windows), com anterior, tocar/pausar, próxima e volume.
+- **Uso do PC:** processador, placa de vídeo, memória e rede, em tempo real.
+
+**Tela de e-mails**
+- Lista compacta com remetente, assunto e hora, e um botão para abrir o Outlook no PC.
+
+**Atalhos**
+- Doze botões, em três grupos: print de área, gravar a tela, Obsidian, janela anônima, reunião (pausa a música, muta o microfone e abre o Teams), microfone, saída de áudio, Teams, começar o dia, foco de 25 minutos, Spotify e bloquear o PC.
+- Os nomes e o que cada botão abre podem ser trocados no app do PC, sem editar arquivo.
+
+## Como funciona
+
+```
+┌────────────┐   Wi-Fi (HTTPS)   ┌──────────────────────────┐
+│  Celular   │ ◄───────────────► │  App do PC (Windows)     │
+│  (Kotlin)  │   mesmo roteador  │  servidor local + Outlook│
+└────────────┘                   └──────────────────────────┘
+```
 
 | Pasta | O que é | Tecnologia |
 |---|---|---|
-| `pc/` | App do Windows: servidor local, pareamento por QR code e editor de atalhos | Electron, Node.js, PowerShell |
-| `android/` | App do celular: tela cheia, sempre acesa | Kotlin |
+| `pc/` | App do Windows: ícone na bandeja, QR code de pareamento, aparelhos conectados, e-mails, atalhos e ajustes | Electron, Node.js, PowerShell |
+| `android/` | App do celular: tela cheia, tela sempre acesa, reconecta sozinho se o IP do PC mudar | Kotlin |
 
-## Baixar
+**E-mails.** Se o Outlook clássico estiver aberto, o app lê os não lidos dele. Para o Outlook novo ou pelo site, ele lê as notificações que o Windows já recebeu, então elas precisam estar ligadas. Só o remetente e o assunto saem do PC; o texto do e-mail nunca é lido.
 
-Aba **Actions** → última execução verde de **Compilar** → seção **Artifacts**:
-
-- `DeckDeMesa-PC` — instalador do Windows (`.exe`)
-- `DeckDeMesa-Android` — app do celular (`.apk`)
-
-Cada um vem dentro de um `.zip`.
+**Música e volume.** Vêm do controle de mídia do próprio Windows, o mesmo que aparece ao apertar as teclas multimídia.
 
 ## Instalar
 
-**PC**
+Os arquivos são gerados automaticamente pelo GitHub. Abra a aba **Actions**, entre na última execução verde de **Compilar** e baixe, em **Artifacts**:
 
-1. Se a versão antiga (janela preta) estiver aberta, feche.
-2. Rode o instalador. Ele não é assinado, então o Windows SmartScreen avisa:
-   **Mais informações → Executar assim mesmo**.
-3. Se o firewall perguntar, permita **somente em redes privadas**
-   (portas 3443/TCP e 3444/UDP).
+- `DeckDeMesa-PC`: instalador do Windows (`.exe`)
+- `DeckDeMesa-Android`: app do celular (`.apk`)
 
-**Celular**
+Cada um vem dentro de um `.zip`.
 
-1. Abra o `.apk` e autorize a instalação por essa fonte. Depois desligue a autorização.
-2. No PC, clique em **Gerar código**. No celular, toque em **Escanear QR code**.
+**No PC**
+1. Rode o instalador. Ele não é assinado, então o Windows SmartScreen avisa: clique em **Mais informações → Executar assim mesmo**.
+2. Se o firewall perguntar, permita **somente em redes privadas** (portas 3443/TCP e 3444/UDP).
+3. Em **Ajustes**, escolha a cidade do clima.
+
+**No celular**
+1. Abra o `.apk` e autorize a instalação por essa fonte. Depois você pode desligar a autorização.
+2. No PC, abra **Parear celular** e gere o código. No celular, toque em **Escanear QR code**.
 
 Se uma atualização do `.apk` for recusada, desinstale o app antigo e instale de novo.
 
-## E-mails
-
-O celular mostra remetente e assunto, avisa com faixa amarela, vibração e som.
-
-- **Outlook clássico:** deixe aberto; o app lê os não lidos.
-- **Outlook novo ou pelo site:** o app lê as notificações que o Windows recebe, então
-  as notificações precisam estar ligadas (no site, também no navegador).
-- Se a chave de privacidade de notificações do Windows estiver bloqueada, o app respeita
-  e avisa.
-
-Em **E-mails**, no app do PC, dá para mostrar só o remetente, desligar ou enviar um teste.
+> Em computador de empresa, vale combinar com a TI antes de instalar.
 
 ## Segurança
 
-- HTTPS com certificado próprio do PC; o app do celular só aceita o certificado
-  cuja impressão digital veio no QR code.
-- Código de pareamento de 8 dígitos, de uso único, vale 2 minutos e bloqueia após 5 erros.
-- Cada aparelho recebe uma chave aleatória; o PC guarda apenas o hash.
-- O celular envia só o identificador do botão. Os comandos ficam definidos no PC.
-- Só atende endereços da rede local.
-- Do e-mail saem apenas remetente e assunto, só para o celular pareado.
+Foi pensado para ficar só na sua rede, mas sem facilitar a vida de quem estiver nela:
 
-Em computador de empresa, peça autorização à TI antes de instalar.
+- **HTTPS** com certificado próprio do PC. O app do celular só aceita aquele certificado exato, cuja impressão digital vem no QR code.
+- **Pareamento** com código de 8 dígitos, de uso único, que vale 2 minutos e bloqueia depois de 5 erros. Ele só existe quando você pede.
+- Cada celular recebe uma **chave aleatória própria**; o PC guarda apenas o hash dela. Dá para desconectar todos de uma vez.
+- O celular envia só o **identificador do botão**. O que cada botão faz fica definido no PC, então o celular não consegue mandar comandos livres.
+- O servidor **recusa quem não estiver na rede local** e confere o endereço e a origem de cada pedido.
+- Do e-mail saem apenas remetente e assunto, e só para o celular pareado.
 
 ## Desenvolver
 
 ```bash
 cd pc
 npm install
-npm start    # abre o app
-npm test     # testa o servidor
+npm start     # abre o app do PC
+npm test      # testa servidor, pareamento, e-mails e atalhos
 ```
+
+O servidor também pode ser aberto num navegador (`https://IP-DO-PC:3443`) para testar o painel sem o app Android. O celular é compilado com Gradle em `android/` e o GitHub Actions faz tudo isso a cada envio, inclusive rodar os testes num Windows de verdade.
+
+## Limitações
+
+- Só o PC com Windows é suportado (a leitura de música, volume e notificações usa recursos do Windows).
+- O Outlook é lido pelo que o Windows e o Outlook clássico expõem; não há login nem integração com a nuvem da Microsoft.
+- O `.exe` e o `.apk` não são assinados com certificado pago.
+
+## Créditos
+
+Fonte [Geist](https://github.com/vercel/geist-font), licença OFL (arquivo em `pc/servidor/public/fontes/`).

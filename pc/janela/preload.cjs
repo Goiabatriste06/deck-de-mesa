@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('deck', {
   salvarAtalhos: (lista) => ipcRenderer.invoke('salvarAtalhos', lista),
   autostart: (ligado) => ipcRenderer.invoke('autostart', ligado),
   modoEmails: (modo) => ipcRenderer.invoke('modoEmails', modo),
+  buscarCidade: (nome) => ipcRenderer.invoke('buscarCidade', nome),
+  definirCidade: (c) => ipcRenderer.invoke('definirCidade', c),
   testarEmail: () => ipcRenderer.invoke('testarEmail'),
   privacidade: () => ipcRenderer.invoke('privacidade'),
   aoMudar: (fn) => ipcRenderer.on('mudou', () => fn()),

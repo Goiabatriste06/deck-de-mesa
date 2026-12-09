@@ -32,3 +32,4 @@ input[type=text], textarea { width: 100%; font: inherit; color: var(--texto); ba
 textarea { resize: vertical; min-height: 64px; }
 .rodape { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
 .linha { display: flex; gap: 10px; align-items: center; }
+#opcoesCidade { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; margin-top: 10px; }

@@ -45,6 +45,7 @@ async function estado() {
     autostart: app.getLoginItemSettings().openAtLogin,
     versao: app.getVersion(),
     emails: servidor.emails(),
+    local: servidor.local(),
   };
 }
 
@@ -68,6 +69,8 @@ app.whenReady().then(async () => {
   ipcMain.handle('atalhos', () => lerAtalhos());
   ipcMain.handle('salvarAtalhos', (_e, lista) => { if (Array.isArray(lista)) salvarAtalhos(lista); return lerAtalhos(); });
   ipcMain.handle('modoEmails', (_e, modo) => { servidor.definirModoEmails(String(modo)); return estado(); });
+  ipcMain.handle('buscarCidade', async (_e, nome) => { try { return { ok: true, lista: await servidor.buscarCidades(nome) }; } catch (e) { return { ok: false, erro: e.message }; } });
+  ipcMain.handle('definirCidade', (_e, c) => { servidor.definirLocal({ nome: c?.nome, lat: Number(c?.lat), lon: Number(c?.lon) }); return estado(); });
   ipcMain.handle('testarEmail', () => servidor.testarEmail());
   // endereço fixo: a janela não escolhe o que o Windows abre
   ipcMain.handle('privacidade', () => shell.openExternal('ms-settings:privacy-notifications'));

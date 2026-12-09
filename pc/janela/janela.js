@@ -33,6 +33,7 @@ function mostrar(e) {
     ? `Pelo navegador: ${e.ips.map((ip) => `https://${ip}:${e.porta}`).join('  ou  ')}`
     : 'Este PC não está em uma rede local.';
   $('autostart').checked = e.autostart;
+  $('cidade').textContent = e.local.nome;
   $('lista').replaceChildren(...(e.aparelhos.length ? e.aparelhos : [null]).map((a) => {
     const tr = document.createElement('tr');
     for (const texto of a ? [a.ip, new Date(a.desde).toLocaleString('pt-BR')] : ['Nenhum aparelho pareado', '']) {
@@ -100,6 +101,25 @@ setInterval(() => { if (!$('emails').hidden) window.deck.estado().then((e) => mo
 $('gerar').addEventListener('click', () => window.deck.gerarCodigo().then(mostrar));
 $('revogar').addEventListener('click', () => {
   if (confirm('Desconectar todos os celulares?')) window.deck.revogar().then(mostrar);
+});
+$('formCidade').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const r = await window.deck.buscarCidade($('buscaCidade').value);
+  const area = $('opcoesCidade');
+  if (!r.ok || !r.lista.length) {
+    const p = document.createElement('p');
+    p.className = 'fraco';
+    p.textContent = r.ok ? 'Nenhuma cidade encontrada.' : 'Não consegui buscar. Confira a internet.';
+    area.replaceChildren(p);
+    return;
+  }
+  area.replaceChildren(...r.lista.map((c) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = c.nome;
+    b.addEventListener('click', () => window.deck.definirCidade(c).then((e) => { mostrar(e); area.replaceChildren(); $('buscaCidade').value = ''; }));
+    return b;
+  }));
 });
 $('autostart').addEventListener('change', () => window.deck.autostart($('autostart').checked).then(mostrar));
 $('salvar').addEventListener('click', async () => {
