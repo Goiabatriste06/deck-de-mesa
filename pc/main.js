@@ -49,6 +49,7 @@ async function estado() {
     emails: servidor.emails(),
     local: servidor.local(),
     espelho: { ativo: servidor.espelho.ativo(), nome: espelhando },
+    painel: servidor.painel(), temas: servidor.temas(), blocos: servidor.blocos(),
   };
 }
 
@@ -102,6 +103,8 @@ app.whenReady().then(async () => {
   }
 
   ipcMain.handle('estado', estado);
+  ipcMain.handle('painelSalvar', (_e, p) => { servidor.definirPainel(p); return estado(); });
+  ipcMain.handle('painelPadrao', () => { servidor.restaurarPainel(); return estado(); });
   ipcMain.handle('espelhoJanelas', async () => (await janelasAbertas()).map((f) => ({ id: f.id, nome: f.name, miniatura: f.thumbnail.toDataURL() })));
   ipcMain.handle('espelhoIniciar', async (_e, id) => { await iniciarEspelho(id); return estado(); });
   ipcMain.handle('espelhoParar', () => { pararEspelho(); return estado(); });

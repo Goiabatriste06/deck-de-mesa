@@ -37,3 +37,15 @@ textarea { resize: vertical; min-height: 64px; }
 .janelaItem img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; background: var(--noite); }
 .janelaItem span { font-weight: 500; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #janelasAbertas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+#temas { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.tema { display: flex; align-items: center; gap: 8px; background: var(--bloco); border: 1px solid var(--linha); }
+.tema.atual { border-color: var(--sinal); }
+.pontos { display: flex; }
+.pontos i { width: 14px; height: 14px; border-radius: 50%; margin-right: -4px; border: 1px solid var(--linha); }
+#mesa { position: relative; width: 100%; max-width: 640px; aspect-ratio: 2 / 1; border-radius: 14px; background: var(--fundo); border: 1px solid var(--linha); overflow: hidden; }
+.blocoEd { position: absolute; padding: 2px; border: 2px solid var(--noite); border-radius: 10px; background: var(--blocoCor); color: var(--destaque); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; cursor: grab; touch-action: none; user-select: none; box-sizing: border-box; }
+.blocoEd:focus-visible { outline: 2px solid var(--sinal); outline-offset: 1px; }
+.blocoEd span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 16px; }
+.esconder { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; padding: 0; border-radius: 50%; line-height: 1; font-size: 14px; background: rgba(0, 0, 0, 0.45); color: #fff; }
+.alca { position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, var(--destaque) 50%); border-bottom-right-radius: 8px; opacity: 0.8; }
+#ocultos { margin: 12px 0; }
