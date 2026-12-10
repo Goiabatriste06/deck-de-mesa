@@ -9,6 +9,7 @@ import { lerBluetoothAgora } from '../servidor/bluetooth.js';
 import { lerNotificacoes } from '../servidor/emails.js';
 import { iniciarServidor } from '../servidor/server.js';
 import { pedir } from '../servidor/controle.js';
+import { validarPainel, PADRAO } from '../servidor/painel.js';
 
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-'));
 const porta = 4443;
@@ -78,6 +79,22 @@ const resposta = await new Promise((ok, falha) => {
   u.send('DECKDEMESA?', 4444, '127.0.0.1');
 });
 assert.equal(resposta, `DECKDEMESA ${porta} ${s.fingerprint}`);
+
+// tema e blocos do painel
+assert.ok(validarPainel(PADRAO), 'o padrão é válido');
+const com = (f) => { const c = structuredClone(PADRAO); f(c); return validarPainel(c); };
+assert.equal(com((c) => { c.tema = 'inexistente'; }), null, 'tema desconhecido');
+assert.equal(com((c) => { c.blocos.cpu.x = 11; c.blocos.cpu.w = 3; }), null, 'fora da grade');
+assert.equal(com((c) => { c.blocos.cpu.x = 0; c.blocos.cpu.y = 2; }), null, 'sobreposição');
+assert.equal(com((c) => { c.blocos.cpu.w = 1.5; }), null, 'só números inteiros');
+assert.equal(com((c) => { delete c.blocos.rede; }), null, 'faltou um bloco');
+assert.ok(com((c) => { c.blocos.cpu.on = false; c.blocos.gpu.x = 0; c.blocos.gpu.w = 6; c.tema = 'neon'; }), 'bloco escondido libera espaço');
+assert.equal(s.definirPainel({ tema: 'x' }), false);
+assert.equal(s.definirPainel({ ...PADRAO, tema: 'entardecer' }), true);
+assert.equal(JSON.parse((await chamar('/api/status', { headers: { cookie } })).texto).painel.tema, 'entardecer');
+assert.equal(JSON.parse(fs.readFileSync(path.join(pasta, 'config.json'), 'utf8')).painel.tema, 'entardecer');
+for (const f of ['/fontes/outfit-300.woff2', '/fontes/space-grotesk-600.woff2']) assert.equal((await chamar(f)).headers['content-type'], 'font/woff2');
+s.restaurarPainel();
 
 // espelho de janela: só com cookie, só quando ligado, só JPEG
 assert.equal((await chamar('/api/espelho')).status, 401, 'espelho exige pareamento');

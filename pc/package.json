@@ -1,7 +1,7 @@
 {
   "name": "deck-de-mesa",
   "productName": "Deck de Mesa",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Painel e atalhos no celular, conectado ao PC por Wi-Fi",
   "author": "Goiabatriste06",
   "private": true,

@@ -9,6 +9,7 @@ import selfsigned from 'selfsigned';
 import { iniciarSensores, lerSensores, definirLocal, buscarCidades, LOCAL_PADRAO } from './sensores.js';
 import { iniciarControle, lerControle, pedir, executar, lerAtalhos, lerCapa, definirPasta } from './controle.js';
 import { iniciarBluetooth, lerBluetooth } from './bluetooth.js';
+import { validarPainel, PADRAO, TEMAS, BLOCOS } from './painel.js';
 import { criarEspelho } from './espelho.js';
 import { iniciarEmails, definirModo, lerEmails, MODOS } from './emails.js';
 
@@ -78,7 +79,7 @@ const arquivos = {
   '/estilo.css': ['estilo.css', 'text/css; charset=utf-8'],
   ...Object.fromEntries([['controle', 'png'], ['mouse', 'png'], ['fone', 'png'], ['caixa', 'png'], ['teclado', 'svg'], ['bluetooth', 'svg']]
     .map(([n, e]) => [`/icones/${n}.${e}`, [`icones/${n}.${e}`, e === 'png' ? 'image/png' : 'image/svg+xml']])),
-  ...Object.fromEntries([300, 400, 500, 600].map((w) => [`/fontes/geist-${w}.woff2`, [`fontes/geist-${w}.woff2`, 'font/woff2']])),
+  ...Object.fromEntries(['geist', 'outfit', 'space-grotesk'].flatMap((f) => [300, 400, 500, 600].map((w) => [`/fontes/${f}-${w}.woff2`, [`fontes/${f}-${w}.woff2`, 'font/woff2']]))),
 };
 
 export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, aoMudar = () => {} }) {
@@ -94,6 +95,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
   let config = { emails: 'completo' };
   try { config = { ...config, ...JSON.parse(fs.readFileSync(arqConfig, 'utf8')) }; } catch {}
   if (!MODOS.includes(config.emails)) config.emails = 'completo';
+  config.painel = validarPainel(config.painel) ?? PADRAO;
 
   // O código só existe quando o dono do PC pede, vale 2 minutos e serve uma vez.
   let pareamento = null;
@@ -183,7 +185,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     }
     if (req.method === 'GET' && ['/api/status', '/api/capa', '/api/atalhos'].includes(rota)) {
       if (!autorizado(req)) return responder(res, 401, { erro: 'Não pareado.' });
-      if (rota === '/api/status') return responder(res, 200, { ...lerSensores(), ...lerControle(), emails: lerEmails(), bluetooth: lerBluetooth(), espelho: { ativo: espelho.ativo() } });
+      if (rota === '/api/status') return responder(res, 200, { ...lerSensores(), ...lerControle(), emails: lerEmails(), bluetooth: lerBluetooth(), espelho: { ativo: espelho.ativo() }, painel: config.painel });
       if (rota === '/api/atalhos') {
         // o celular recebe só o necessário para desenhar o botão
         return responder(res, 200, lerAtalhos().map(({ id, nome, tipo, minutos, confirmar }) => ({ id, nome, tipo, minutos, confirmar })));
@@ -230,6 +232,18 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     porta,
     fingerprint,
     espelho,
+    painel: () => config.painel,
+    temas: () => TEMAS,
+    blocos: () => BLOCOS,
+    definirPainel(novo) {
+      const ok = validarPainel(novo);
+      if (!ok) return false;
+      config.painel = ok;
+      fs.writeFileSync(arqConfig, JSON.stringify(config, null, 2));
+      aoMudar();
+      return true;
+    },
+    restaurarPainel() { config.painel = PADRAO; fs.writeFileSync(arqConfig, JSON.stringify(config, null, 2)); aoMudar(); },
     novoCodigo,
     codigoAtual,
     aparelhos: () => aparelhos.map(({ desde, ip }) => ({ desde, ip })),

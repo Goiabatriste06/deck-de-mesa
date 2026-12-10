@@ -83,6 +83,21 @@ async function enviar(rota, corpo) {
   }
 }
 
+// ---------- tema e blocos do painel (definidos no app do PC) ----------
+let painelTexto = '';
+function aplicarPainel(p) {
+  if (!p?.blocos) return;
+  const texto = JSON.stringify(p);
+  if (texto === painelTexto) return;
+  painelTexto = texto;
+  document.documentElement.dataset.tema = p.tema;
+  document.querySelectorAll('#painel [data-bloco]').forEach((el) => {
+    const b = p.blocos[el.dataset.bloco];
+    el.hidden = !b?.on;
+    if (b) { el.style.gridColumn = `${b.x + 1} / span ${b.w}`; el.style.gridRow = `${b.y + 1} / span ${b.h}`; }
+  });
+}
+
 // ---------- telas (toque no menu ou arraste) ----------
 const PAGINAS = ['painel', 'emails', 'atalhos', 'espelho'];
 let espelhoAtivo = false;
@@ -475,6 +490,7 @@ async function atualizar() {
     preencherControle(d);
     preencherEmails(d.emails);
     preencherBluetooth(d.bluetooth);
+    aplicarPainel(d.painel);
     if (espelhoAtivo !== Boolean(d.espelho?.ativo)) { espelhoAtivo = Boolean(d.espelho?.ativo); atualizarEspelho(); }
   } catch {
     if ($('parear').hidden) { mostrar('painel'); conexao(false); }

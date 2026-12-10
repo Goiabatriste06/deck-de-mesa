@@ -59,6 +59,16 @@ O app do PC cuida do pareamento, dos e-mails e dos atalhos:
 - **Uso do PC:** processador, placa de vídeo, memória e rede, em tempo real.
 - **Bateria dos aparelhos Bluetooth:** na lateral, só o desenho (controle, fone, mouse, caixa de som ou teclado) e a porcentagem. Aparece apenas o que estiver conectado naquele momento. Fica vermelho quando está em 20% ou menos.
 
+**Temas e painel editável**
+- Quatro temas (Grafite, Entardecer, Neon e Claro), só com cores e fonte.
+- Na aba **Painel** do app do PC, você arrasta os blocos (relógio, clima, e-mails, música, processador, placa de vídeo, memória e rede), puxa o canto para mudar o tamanho e esconde o que não quer. O celular atualiza sozinho. Pelo teclado: setas movem, Shift e setas mudam o tamanho, Delete esconde.
+
+| Entardecer | Painel montado do seu jeito (Neon) |
+|---|---|
+| ![Tema Entardecer](docs/tema-entardecer.png) | ![Painel personalizado](docs/painel-personalizado.png) |
+
+![Editor do painel no app do PC](docs/pc-painel.png)
+
 **Espelho de janela**
 - No app do PC, aba **Espelho**, escolha uma janela. Ela aparece na tela Espelho do celular, como um segundo monitor, sem som. Só o celular pareado recebe a imagem e dá para parar a qualquer momento.
 - Vídeos com proteção (Netflix e similares no navegador) e jogos em tela cheia exclusiva podem aparecer pretos. Em janela ou tela cheia sem bordas costuma funcionar.
@@ -147,4 +157,4 @@ Não resolveu? [Abra uma issue](../../issues/new/choose). Falhas de segurança: 
 
 ## Créditos
 
-Fonte [Geist](https://github.com/vercel/geist-font), licença OFL (arquivo em `pc/servidor/public/fontes/`).
+Fontes [Geist](https://github.com/vercel/geist-font), [Outfit](https://github.com/Outfitio/Outfit-Fonts) e [Space Grotesk](https://github.com/floriankarsten/space-grotesk), todas com licença OFL (arquivos em `pc/servidor/public/fontes/`).
