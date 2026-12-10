@@ -9,6 +9,7 @@ import selfsigned from 'selfsigned';
 import { iniciarSensores, lerSensores, definirLocal, buscarCidades, LOCAL_PADRAO } from './sensores.js';
 import { iniciarControle, lerControle, pedir, executar, lerAtalhos, lerCapa, definirPasta } from './controle.js';
 import { iniciarBluetooth, lerBluetooth } from './bluetooth.js';
+import { criarEspelho } from './espelho.js';
 import { iniciarEmails, definirModo, lerEmails, MODOS } from './emails.js';
 
 const RAIZ = path.dirname(fileURLToPath(import.meta.url));
@@ -160,6 +161,9 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     responder(res, r.ok ? 200 : 500, r.ok ? { ok: true } : { erro: r.erro });
   }
 
+  const espelho = criarEspelho();
+  espelho.onEstado(() => aoMudar());
+
   async function tratar(req, res) {
     const hosts = ['localhost', '127.0.0.1', ...listarIps()].map((h) => `${h}:${porta}`);
     if (!redeLocal(req.socket.remoteAddress) || !hosts.includes(req.headers.host)) {
@@ -173,9 +177,13 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     }
     if (req.method === 'POST' && rota === '/api/parear') return parear(req, res);
     if (req.method === 'POST' && ['/api/atalho', '/api/midia', '/api/volume', '/api/outlook'].includes(rota)) return comando(req, res, rota);
+    if (req.method === 'GET' && rota === '/api/espelho') {
+      if (!autorizado(req)) return responder(res, 401, { erro: 'Não pareado.' });
+      return espelho.assistir(req, res, cabecalhos);
+    }
     if (req.method === 'GET' && ['/api/status', '/api/capa', '/api/atalhos'].includes(rota)) {
       if (!autorizado(req)) return responder(res, 401, { erro: 'Não pareado.' });
-      if (rota === '/api/status') return responder(res, 200, { ...lerSensores(), ...lerControle(), emails: lerEmails(), bluetooth: lerBluetooth() });
+      if (rota === '/api/status') return responder(res, 200, { ...lerSensores(), ...lerControle(), emails: lerEmails(), bluetooth: lerBluetooth(), espelho: { ativo: espelho.ativo() } });
       if (rota === '/api/atalhos') {
         // o celular recebe só o necessário para desenhar o botão
         return responder(res, 200, lerAtalhos().map(({ id, nome, tipo, minutos, confirmar }) => ({ id, nome, tipo, minutos, confirmar })));
@@ -221,6 +229,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
   return {
     porta,
     fingerprint,
+    espelho,
     novoCodigo,
     codigoAtual,
     aparelhos: () => aparelhos.map(({ desde, ip }) => ({ desde, ip })),
