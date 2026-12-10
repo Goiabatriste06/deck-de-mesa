@@ -266,7 +266,7 @@ class MainActivity : ComponentActivity() {
         limpar()
         montar(
             "Deck de Mesa",
-            erro ?: "No PC, abra o Deck de Mesa e clique em Gerar código. Depois escaneie o QR code.",
+            erro ?: "No PC, abra o Deck de Mesa e clique em Gerar QR code. Depois escaneie o QR code.",
             "Escanear QR code" to { escanear() },
         )
     }

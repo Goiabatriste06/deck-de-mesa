@@ -11,6 +11,7 @@ let bandeja = null;
 let servidor = null;
 let saindo = false;
 let captura = null;
+let espelhoAviso = '';
 let espelhando = null; // nome da janela transmitida, só na memória
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -47,8 +48,9 @@ async function estado() {
     autostart: app.getLoginItemSettings().openAtLogin,
     versao: app.getVersion(),
     emails: servidor.emails(),
+    emailsFontes: servidor.emailsFontes(),
     local: servidor.local(),
-    espelho: { ativo: servidor.espelho.ativo(), nome: espelhando },
+    espelho: { ativo: servidor.espelho.ativo(), nome: espelhando, aviso: espelhoAviso },
     painel: servidor.painel(), temas: servidor.temas(), blocos: servidor.blocos(),
   };
 }
@@ -56,14 +58,19 @@ async function estado() {
 const ehNossa = (nome) => /^Deck de Mesa$/i.test(nome);
 
 async function janelasAbertas() {
-  const fontes = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 320, height: 200 }, fetchWindowIcons: false });
-  return fontes.filter((f) => f.name.trim() && !ehNossa(f.name));
+  const fontes = await desktopCapturer.getSources({ types: ['window', 'screen'], thumbnailSize: { width: 320, height: 200 }, fetchWindowIcons: false });
+  // telas inteiras ficam no começo: servem de plano B quando uma janela sai preta
+  return fontes
+    .filter((f) => f.id.startsWith('screen:') || (f.name.trim() && !ehNossa(f.name)))
+    .map((f, i) => (f.id.startsWith('screen:') ? { ...f, name: `Tela inteira ${f.display_id ? '' : ''}${fontes.filter((x) => x.id.startsWith('screen:')).indexOf(f) + 1}` } : f))
+    .sort((a, b) => Number(b.id.startsWith('screen:')) - Number(a.id.startsWith('screen:')));
 }
 
 function pararEspelho() {
   const c = captura;
   captura = null;
   espelhando = null;
+  espelhoAviso = '';
   if (c && !c.isDestroyed()) c.destroy();
   servidor?.espelho.parar();
 }
@@ -111,11 +118,19 @@ app.whenReady().then(async () => {
   ipcMain.on('quadro', (e, dados) => {
     if (captura && e.sender === captura.webContents && dados instanceof ArrayBuffer) servidor.espelho.quadro(Buffer.from(dados));
   });
+  ipcMain.on('espelhoAviso', (e, tipo) => {
+    if (!captura || e.sender !== captura.webContents) return;
+    espelhoAviso = ['preto', 'semquadros'].includes(tipo) ? tipo : '';
+    janela?.webContents.send('mudou');
+  });
   ipcMain.on('espelhoFim', (e) => { if (captura && e.sender === captura.webContents) { pararEspelho(); janela?.webContents.send('mudou'); } });
   ipcMain.handle('gerarCodigo', () => { servidor.novoCodigo(); return estado(); });
   ipcMain.handle('revogar', () => { servidor.revogar(); return estado(); });
   ipcMain.handle('atalhos', () => lerAtalhos());
   ipcMain.handle('salvarAtalhos', (_e, lista) => { if (Array.isArray(lista)) salvarAtalhos(lista); return lerAtalhos(); });
+  ipcMain.handle('bluetoothDiagnostico', () => servidor.bluetoothDiagnostico());
+  ipcMain.handle('emailsDiagnostico', () => servidor.emailsDiagnostico());
+  ipcMain.handle('emailsFontes', (_e, lista) => { servidor.definirEmailsFontes(lista); return estado(); });
   ipcMain.handle('modoEmails', (_e, modo) => { servidor.definirModoEmails(String(modo)); return estado(); });
   ipcMain.handle('buscarCidade', async (_e, nome) => { try { return { ok: true, lista: await servidor.buscarCidades(nome) }; } catch (e) { return { ok: false, erro: e.message }; } });
   ipcMain.handle('definirCidade', (_e, c) => { servidor.definirLocal({ nome: c?.nome, lat: Number(c?.lat), lon: Number(c?.lon) }); return estado(); });

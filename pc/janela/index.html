@@ -54,6 +54,12 @@
         <button type="button" id="privacidade">Abrir privacidade do Windows</button>
       </div>
     </div>
+    <details class="cartao" id="diagnostico">
+      <summary>Os e-mails não aparecem? Veja o que o Windows está recebendo</summary>
+      <p class="fraco">Esta lista mostra de onde vêm as notificações deste PC (só o programa e o endereço, nunca o texto). Se o seu Outlook aparecer aqui, marque a caixa e ele passa a contar como e-mail.</p>
+      <div class="rodape"><button type="button" id="verFontes">Atualizar lista</button></div>
+      <div id="fontes"></div>
+    </details>
     <table><thead><tr><th>De</th><th>Assunto</th></tr></thead><tbody id="detectados"></tbody></table>
     <p class="fraco">Outlook clássico: basta ficar aberto. Outlook novo ou pelo site: ligue as notificações dele (no site, também no navegador).</p>
   </section>
@@ -76,9 +82,10 @@
 
   <section id="espelho" hidden>
     <h1>Espelho de janela</h1>
-    <p>Escolha uma janela e ela aparece na tela Espelho do celular, como um segundo monitor. Sem som. Só o celular pareado recebe a imagem.</p>
+    <p>Escolha uma janela (ou a tela inteira) e ela aparece na tela Espelho do celular, como um segundo monitor. Sem som. Só o celular pareado recebe a imagem.</p>
     <div class="cartao" id="faixaEspelho" hidden>
       <p>Transmitindo: <b id="nomeEspelho"></b></p>
+      <p id="avisoEspelho" class="fraco" role="alert"></p>
       <button type="button" id="pararEspelho" class="perigo">Parar</button>
     </div>
     <div class="rodape"><button type="button" id="atualizarJanelas">Atualizar lista</button></div>
@@ -95,6 +102,12 @@
       <form id="formCidade" class="linha"><input type="text" id="buscaCidade" placeholder="Digite o nome da cidade" maxlength="60" aria-label="Cidade"><button type="submit">Buscar</button></form>
       <div id="opcoesCidade"></div>
     </div>
+    <details class="cartao" id="diagBt">
+      <summary>A bateria do Bluetooth não aparece? Veja o que o Windows informa</summary>
+      <p class="fraco">Lista os aparelhos Bluetooth que o Windows conhece e se cada um informa a bateria. Os nomes só aparecem aqui, nunca no celular. Se um aparelho conectado diz "não informa bateria", o Windows não tem esse dado e o Deck não consegue mostrar.</p>
+      <div class="rodape"><button type="button" id="verBt">Ver aparelhos</button></div>
+      <div id="listaBt" role="status"></div>
+    </details>
     <p class="fraco">Fechar esta janela não encerra o app. Para encerrar, clique com o botão direito no ícone perto do relógio e escolha Sair.</p>
   </section>
 </main>
