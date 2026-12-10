@@ -29,54 +29,51 @@
 </nav>
 
 <main id="painel">
-  <header>
+  <div class="cx" data-bloco="relogio"><div class="relogioIn">
     <div id="hora"></div>
     <div class="quando">
       <div id="data"></div>
       <div id="status"><span id="ponto"></span><span id="statusTexto">Conectando</span></div>
     </div>
-    <div class="clima">
-      <div class="ceu"><div id="tempo">Buscando o clima</div><div class="fraco" id="faixa"></div></div>
-      <div id="temp">—</div>
-    </div>
-  </header>
+  </div></div>
 
-  <div class="meio">
-    <section class="bloco chegadas" aria-labelledby="tituloChegadas">
-      <h2 id="tituloChegadas">E-mails <span id="contagem"></span></h2>
-      <ol id="resumo"></ol>
-    </section>
+  <div class="cx" data-bloco="clima"><div class="clima">
+    <div class="ceu"><div id="tempo">Buscando o clima</div><div class="fraco" id="faixa"></div></div>
+    <div id="temp">—</div>
+  </div></div>
 
-    <section class="bloco player" aria-label="Música">
-      <div class="faixaMusica">
-        <div class="disco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM17 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><img id="capa" alt="Capa da música" hidden></div>
-        <div class="textos">
-          <div id="titulo">Nada tocando</div>
-          <div class="fraco" id="artista"></div>
-          <div class="fraco" id="fonte"></div>
-        </div>
-      </div>
-      <div class="progresso">
-        <span id="posicao"></span>
-        <div class="trilha" aria-hidden="true"><div id="progresso"></div></div>
-        <span id="duracao"></span>
-      </div>
-      <div class="controles">
-        <button type="button" data-midia="anterior" aria-label="Música anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-        <button type="button" data-midia="playpause" id="tocar" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24"><path id="iconeTocar" d="M7 4v16l13-8z"/></svg></button>
-        <button type="button" data-midia="proxima" aria-label="Próxima música"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
-        <input type="range" id="volume" min="0" max="100" aria-label="Volume">
-        <span id="volumeTexto">—</span>
-      </div>
-    </section>
-  </div>
-
-  <section class="cargas" aria-label="Uso do computador">
-    <article><h3>CPU</h3><div class="valor"><span id="cpuValor">—</span><small>%</small></div><div class="carga"><i id="cpuCarga"></i></div><div class="fraco" id="cpuDetalhe"></div></article>
-    <article><h3>GPU</h3><div class="valor"><span id="gpuValor">—</span><small>%</small></div><div class="carga"><i id="gpuCarga"></i></div><div class="fraco" id="gpuDetalhe"></div></article>
-    <article><h3>RAM</h3><div class="valor"><span id="ramValor">—</span><small>GB</small></div><div class="carga"><i id="ramCarga"></i></div><div class="fraco" id="ramDetalhe"></div></article>
-    <article><h3>Rede</h3><div class="valor"><span id="redeValor">—</span><small id="redeUn">KB/s</small></div><div class="carga"><i id="redeCarga"></i></div><div class="fraco" id="redeDetalhe"></div></article>
+  <section class="cx bloco chegadas" data-bloco="emails" aria-labelledby="tituloChegadas">
+    <h2 id="tituloChegadas">E-mails <span id="contagem"></span></h2>
+    <ol id="resumo"></ol>
   </section>
+
+  <section class="cx bloco player" data-bloco="player" aria-label="Música">
+    <div class="faixaMusica">
+      <div class="disco"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM17 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><img id="capa" alt="Capa da música" hidden></div>
+      <div class="textos">
+        <div id="titulo">Nada tocando</div>
+        <div class="fraco" id="artista"></div>
+        <div class="fraco" id="fonte"></div>
+      </div>
+    </div>
+    <div class="progresso">
+      <span id="posicao"></span>
+      <div class="trilha" aria-hidden="true"><div id="progresso"></div></div>
+      <span id="duracao"></span>
+    </div>
+    <div class="controles">
+      <button type="button" data-midia="anterior" aria-label="Música anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button type="button" data-midia="playpause" id="tocar" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24"><path id="iconeTocar" d="M7 4v16l13-8z"/></svg></button>
+      <button type="button" data-midia="proxima" aria-label="Próxima música"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      <input type="range" id="volume" min="0" max="100" aria-label="Volume">
+      <span id="volumeTexto">—</span>
+    </div>
+  </section>
+
+  <article class="cx carga" data-bloco="cpu"><h3>CPU</h3><div class="valor"><span id="cpuValor">—</span><small>%</small></div><div class="barra"><i id="cpuCarga"></i></div><div class="fraco" id="cpuDetalhe"></div></article>
+  <article class="cx carga" data-bloco="gpu"><h3>GPU</h3><div class="valor"><span id="gpuValor">—</span><small>%</small></div><div class="barra"><i id="gpuCarga"></i></div><div class="fraco" id="gpuDetalhe"></div></article>
+  <article class="cx carga" data-bloco="ram"><h3>RAM</h3><div class="valor"><span id="ramValor">—</span><small>GB</small></div><div class="barra"><i id="ramCarga"></i></div><div class="fraco" id="ramDetalhe"></div></article>
+  <article class="cx carga" data-bloco="rede"><h3>Rede</h3><div class="valor"><span id="redeValor">—</span><small id="redeUn">KB/s</small></div><div class="barra"><i id="redeCarga"></i></div><div class="fraco" id="redeDetalhe"></div></article>
 </main>
 
 <main id="emails" hidden>

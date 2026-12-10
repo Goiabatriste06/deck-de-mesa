@@ -44,6 +44,7 @@ function mostrar(e) {
     return tr;
   }));
   mostrarEmails(e.emails);
+  desenharPainel(e);
   $('faixaEspelho').hidden = !e.espelho.ativo;
   $('nomeEspelho').textContent = e.espelho.nome ?? '';
   contar();
@@ -135,6 +136,135 @@ $('salvar').addEventListener('click', async () => {
   desenharAtalhos(await window.deck.salvarAtalhos(edicoes));
   $('salvo').textContent = 'Salvo. Reabra o app no celular para ver os nomes novos.';
 });
+
+// ---------- editor do painel ----------
+const COLS = 12;
+const LIN = 8;
+let rascunho = null;
+let arrastando = false;
+let guardar = null;
+
+const cruza = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const livre = (id, caixa) => !Object.entries(rascunho.blocos).some(([outro, b]) => outro !== id && b.on && cruza(caixa, b));
+const dentro = (c) => c.x >= 0 && c.y >= 0 && c.w >= 1 && c.h >= 1 && c.x + c.w <= COLS && c.y + c.h <= LIN;
+
+function salvarPainel() {
+  clearTimeout(guardar);
+  guardar = setTimeout(() => window.deck.painelSalvar(rascunho).then(() => { $('avisoPainel').textContent = 'Salvo.'; }), 250);
+}
+
+function mexer(id, mudanca) {
+  const b = rascunho.blocos[id];
+  const novo = { ...b, ...mudanca };
+  if (!dentro(novo) || !livre(id, novo)) return false;
+  Object.assign(b, mudanca);
+  return true;
+}
+
+function desenharPainel(e) {
+  if (arrastando) return;
+  rascunho = structuredClone(e.painel);
+  const tema = e.temas.find((t) => t.id === rascunho.tema) ?? e.temas[0];
+  $('temas').replaceChildren(...e.temas.map((t) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(t.id === rascunho.tema));
+    b.className = t.id === rascunho.tema ? 'tema atual' : 'tema';
+    const pontos = document.createElement('span');
+    pontos.className = 'pontos';
+    for (const cor of t.cores) { const i = document.createElement('i'); i.style.background = cor; pontos.append(i); }
+    b.append(pontos, document.createTextNode(t.nome));
+    b.addEventListener('click', () => { rascunho.tema = t.id; salvarPainel(); desenharPainel({ ...e, painel: rascunho }); });
+    return b;
+  }));
+  const mesa = $('mesa');
+  mesa.style.setProperty('--fundo', tema.cores[0]);
+  mesa.style.setProperty('--blocoCor', tema.cores[1]);
+  mesa.style.setProperty('--destaque', tema.cores[2]);
+  const blocos = Object.entries(rascunho.blocos).filter(([, b]) => b.on).map(([id, b]) => {
+    const el = document.createElement('div');
+    el.className = 'blocoEd';
+    el.tabIndex = 0;
+    el.style.cssText = `left:${(b.x / COLS) * 100}%;top:${(b.y / LIN) * 100}%;width:${(b.w / COLS) * 100}%;height:${(b.h / LIN) * 100}%`;
+    const nome = document.createElement('span');
+    nome.textContent = e.blocos[id];
+    const fechar = document.createElement('button');
+    fechar.type = 'button';
+    fechar.className = 'esconder';
+    fechar.textContent = '×';
+    fechar.setAttribute('aria-label', `Esconder ${e.blocos[id]}`);
+    fechar.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    fechar.addEventListener('click', () => { b.on = false; salvarPainel(); desenharPainel({ ...e, painel: rascunho }); });
+    const alca = document.createElement('i');
+    alca.className = 'alca';
+    el.append(nome, fechar, alca);
+    arrastar(el, id, e, alca);
+    return el;
+  });
+  mesa.replaceChildren(...blocos);
+  $('ocultos').replaceChildren(...Object.entries(rascunho.blocos).filter(([, b]) => !b.on).map(([id, b]) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = `+ ${e.blocos[id]}`;
+    btn.addEventListener('click', () => {
+      for (let y = 0; y < LIN; y += 1) for (let x = 0; x < COLS; x += 1) {
+        for (const [w, h] of [[b.w, b.h], [3, 2], [2, 2], [1, 1]]) {
+          const caixa = { x, y, w, h };
+          if (dentro(caixa) && livre(id, caixa)) { Object.assign(b, caixa, { on: true }); salvarPainel(); desenharPainel({ ...e, painel: rascunho }); return; }
+        }
+      }
+      $('avisoPainel').textContent = 'Não há espaço livre. Esconda ou diminua outro bloco.';
+    });
+    return btn;
+  }));
+}
+
+function arrastar(el, id, e, alca) {
+  const comeco = (ev, redimensionar) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    arrastando = true;
+    el.setPointerCapture(ev.pointerId);
+    const caixa = $('mesa').getBoundingClientRect();
+    const inicio = { ...rascunho.blocos[id] };
+    const [px, py] = [ev.clientX, ev.clientY];
+    const mover = (m) => {
+      const dx = Math.round(((m.clientX - px) / caixa.width) * COLS);
+      const dy = Math.round(((m.clientY - py) / caixa.height) * LIN);
+      const alvo = redimensionar ? { w: inicio.w + dx, h: inicio.h + dy } : { x: inicio.x + dx, y: inicio.y + dy };
+      if (mexer(id, alvo)) {
+        const b = rascunho.blocos[id];
+        el.style.cssText = `left:${(b.x / COLS) * 100}%;top:${(b.y / LIN) * 100}%;width:${(b.w / COLS) * 100}%;height:${(b.h / LIN) * 100}%`;
+      }
+    };
+    const soltar = () => {
+      el.removeEventListener('pointermove', mover);
+      el.removeEventListener('pointerup', soltar);
+      el.removeEventListener('pointercancel', soltar);
+      arrastando = false;
+      salvarPainel();
+    };
+    el.addEventListener('pointermove', mover);
+    el.addEventListener('pointerup', soltar);
+    el.addEventListener('pointercancel', soltar);
+  };
+  el.addEventListener('pointerdown', (ev) => comeco(ev, ev.target === alca));
+  el.addEventListener('keydown', (ev) => {
+    const passo = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+    if (ev.key === 'Delete') { rascunho.blocos[id].on = false; salvarPainel(); desenharPainel({ ...e, painel: rascunho }); return; }
+    if (!passo) return;
+    ev.preventDefault();
+    const b = rascunho.blocos[id];
+    if (mexer(id, ev.shiftKey ? { w: b.w + passo[0], h: b.h + passo[1] } : { x: b.x + passo[0], y: b.y + passo[1] })) {
+      salvarPainel();
+      desenharPainel({ ...e, painel: rascunho });
+      $('mesa').children[[...Object.keys(rascunho.blocos)].filter((k) => rascunho.blocos[k].on).indexOf(id)]?.focus();
+    }
+  });
+}
+
+$('padraoPainel').addEventListener('click', () => window.deck.painelPadrao().then((e) => { mostrar(e); $('avisoPainel').textContent = 'Painel padrão restaurado.'; }));
 
 async function listarJanelas() {
   const lista = await window.deck.espelhoJanelas();
