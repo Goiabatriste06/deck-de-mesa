@@ -12,5 +12,8 @@ contextBridge.exposeInMainWorld('deck', {
   definirCidade: (c) => ipcRenderer.invoke('definirCidade', c),
   testarEmail: () => ipcRenderer.invoke('testarEmail'),
   privacidade: () => ipcRenderer.invoke('privacidade'),
+  espelhoJanelas: () => ipcRenderer.invoke('espelhoJanelas'),
+  espelhoIniciar: (id) => ipcRenderer.invoke('espelhoIniciar', id),
+  espelhoParar: () => ipcRenderer.invoke('espelhoParar'),
   aoMudar: (fn) => ipcRenderer.on('mudou', () => fn()),
 });

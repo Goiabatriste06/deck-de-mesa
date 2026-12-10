@@ -13,6 +13,7 @@
   <button type="button" data-aba="aparelhos">Aparelhos</button>
   <button type="button" data-aba="emails">E-mails</button>
   <button type="button" data-aba="atalhos">Atalhos</button>
+  <button type="button" data-aba="espelho">Espelho</button>
   <button type="button" data-aba="ajustes">Ajustes</button>
   <small id="versao"></small>
 </nav>
@@ -61,6 +62,17 @@
     <p>Mude nomes e o que cada botão abre. Em "Começar o dia", coloque um endereço por linha.</p>
     <div id="editor"></div>
     <div class="rodape"><button type="button" id="salvar" class="principal">Salvar</button><span id="salvo" class="fraco"></span></div>
+  </section>
+
+  <section id="espelho" hidden>
+    <h1>Espelho de janela</h1>
+    <p>Escolha uma janela e ela aparece na tela Espelho do celular, como um segundo monitor. Sem som. Só o celular pareado recebe a imagem.</p>
+    <div class="cartao" id="faixaEspelho" hidden>
+      <p>Transmitindo: <b id="nomeEspelho"></b></p>
+      <button type="button" id="pararEspelho" class="perigo">Parar</button>
+    </div>
+    <div class="rodape"><button type="button" id="atualizarJanelas">Atualizar lista</button></div>
+    <div id="janelasAbertas"></div>
   </section>
 
   <section id="ajustes" hidden>

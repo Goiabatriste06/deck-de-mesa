@@ -44,6 +44,8 @@ function mostrar(e) {
     return tr;
   }));
   mostrarEmails(e.emails);
+  $('faixaEspelho').hidden = !e.espelho.ativo;
+  $('nomeEspelho').textContent = e.espelho.nome ?? '';
   contar();
 }
 
@@ -133,6 +135,26 @@ $('salvar').addEventListener('click', async () => {
   desenharAtalhos(await window.deck.salvarAtalhos(edicoes));
   $('salvo').textContent = 'Salvo. Reabra o app no celular para ver os nomes novos.';
 });
+
+async function listarJanelas() {
+  const lista = await window.deck.espelhoJanelas();
+  $('janelasAbertas').replaceChildren(...lista.map((j) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'janelaItem';
+    const img = document.createElement('img');
+    img.src = j.miniatura;
+    img.alt = '';
+    const nome = document.createElement('span');
+    nome.textContent = j.nome;
+    b.append(img, nome);
+    b.addEventListener('click', () => window.deck.espelhoIniciar(j.id).then(mostrar));
+    return b;
+  }));
+}
+$('atualizarJanelas').addEventListener('click', listarJanelas);
+$('pararEspelho').addEventListener('click', () => window.deck.espelhoParar().then(mostrar));
+document.querySelector('[data-aba=espelho]').addEventListener('click', listarJanelas);
 
 window.deck.estado().then(mostrar);
 window.deck.atalhos().then(desenharAtalhos);

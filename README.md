@@ -59,6 +59,10 @@ O app do PC cuida do pareamento, dos e-mails e dos atalhos:
 - **Uso do PC:** processador, placa de vídeo, memória e rede, em tempo real.
 - **Bateria dos aparelhos Bluetooth:** na lateral, só o desenho (controle, fone, mouse, caixa de som ou teclado) e a porcentagem. Aparece apenas o que estiver conectado naquele momento. Fica vermelho quando está em 20% ou menos.
 
+**Espelho de janela**
+- No app do PC, aba **Espelho**, escolha uma janela. Ela aparece na tela Espelho do celular, como um segundo monitor, sem som. Só o celular pareado recebe a imagem e dá para parar a qualquer momento.
+- Vídeos com proteção (Netflix e similares no navegador) e jogos em tela cheia exclusiva podem aparecer pretos. Em janela ou tela cheia sem bordas costuma funcionar.
+
 **Tela de e-mails**
 - Lista compacta com remetente, assunto e hora, e um botão para abrir o Outlook no PC.
 
