@@ -53,3 +53,19 @@ export const lerBluetoothAgora = () => new Promise((ok) => {
   const script = fs.readFileSync(path.join(RAIZ, 'bluetooth.ps1'), 'utf8');
   execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, timeout: 25000 }, (erro, saida) => ok(erro ? null : interpretar(saida)));
 });
+
+// Diagnóstico para o app do PC: mostra o que o Windows sabe de cada aparelho. Os nomes só aparecem no PC.
+export const diagnosticarBluetooth = () => new Promise((ok) => {
+  if (process.platform !== 'win32') return ok([]);
+  const script = fs.readFileSync(path.join(RAIZ, 'bluetooth-diag.ps1'), 'utf8');
+  execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, timeout: 30000 }, (erro, saida) => {
+    if (erro) return ok(null);
+    try {
+      ok([JSON.parse(String(saida).trim())].flat().filter((x) => x && typeof x.nome === 'string').map((x) => ({
+        nome: x.nome.slice(0, 80), tipo: x.tipo === 'le' ? 'le' : 'classico',
+        conectado: typeof x.conectado === 'boolean' ? x.conectado : null,
+        bateria: Number.isInteger(x.bateria) ? x.bateria : null,
+      })));
+    } catch { ok(null); }
+  });
+});

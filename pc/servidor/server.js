@@ -8,10 +8,10 @@ import { fileURLToPath } from 'node:url';
 import selfsigned from 'selfsigned';
 import { iniciarSensores, lerSensores, definirLocal, buscarCidades, LOCAL_PADRAO } from './sensores.js';
 import { iniciarControle, lerControle, pedir, executar, lerAtalhos, lerCapa, definirPasta } from './controle.js';
-import { iniciarBluetooth, lerBluetooth } from './bluetooth.js';
+import { diagnosticarBluetooth, iniciarBluetooth, lerBluetooth } from './bluetooth.js';
 import { validarPainel, PADRAO, TEMAS, BLOCOS } from './painel.js';
 import { criarEspelho } from './espelho.js';
-import { iniciarEmails, definirModo, lerEmails, MODOS } from './emails.js';
+import { iniciarEmails, definirModo, definirFontes, diagnostico as diagnosticoEmails, lerEmails, MODOS } from './emails.js';
 
 const RAIZ = path.dirname(fileURLToPath(import.meta.url));
 const VALIDADE_CODIGO = 2 * 60 * 1000;
@@ -96,6 +96,10 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
   try { config = { ...config, ...JSON.parse(fs.readFileSync(arqConfig, 'utf8')) }; } catch {}
   if (!MODOS.includes(config.emails)) config.emails = 'completo';
   config.painel = validarPainel(config.painel) ?? PADRAO;
+  const fontesValidas = (l) => Array.isArray(l) && l.length <= 10
+    ? l.filter((x) => x && typeof x.app === 'string' && typeof x.origem === 'string' && x.app.length <= 200 && x.origem.length <= 120).map((x) => ({ app: x.app, origem: x.origem }))
+    : [];
+  config.emailsFontes = fontesValidas(config.emailsFontes);
 
   // O código só existe quando o dono do PC pede, vale 2 minutos e serve uma vez.
   let pareamento = null;
@@ -225,7 +229,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
 
   iniciarSensores(config.local);
   iniciarControle();
-  const pararEmails = iniciarEmails(config.emails);
+  const pararEmails = iniciarEmails(config.emails, config.emailsFontes);
   const pararBluetooth = iniciarBluetooth();
 
   return {
@@ -249,6 +253,14 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     aparelhos: () => aparelhos.map(({ desde, ip }) => ({ desde, ip })),
     revogar() { aparelhos = []; pareamento = null; salvar(); aoMudar(); },
     emails: () => ({ modo: config.emails, ...lerEmails() }),
+    bluetoothDiagnostico: diagnosticarBluetooth,
+    emailsFontes: () => config.emailsFontes,
+    emailsDiagnostico: diagnosticoEmails,
+    definirEmailsFontes(lista) {
+      config.emailsFontes = fontesValidas(lista);
+      fs.writeFileSync(arqConfig, JSON.stringify(config, null, 2));
+      definirFontes(config.emailsFontes);
+    },
     definirModoEmails(modo) {
       if (!MODOS.includes(modo)) return;
       config.emails = modo;

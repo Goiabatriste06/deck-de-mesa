@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { interpretar, lerNotificacoes, filtrar, bloqueadoPeloWindows } from '../servidor/emails.js';
+import { interpretar, lerNotificacoes, fontesVistas, filtrar, bloqueadoPeloWindows } from '../servidor/emails.js';
 
 const toast = (textos, atribuicao = '') => `<toast><visual><binding template="ToastGeneric">${textos.map((t) => `<text>${t}</text>`).join('')}${atribuicao ? `<text placement="attribution">${atribuicao}</text>` : ''}</binding></visual></toast>`;
 
@@ -13,6 +13,12 @@ assert.deepEqual(novo, { de: 'Maria Silva', assunto: 'Pátio & docas é hoje' })
 
 // Outlook pelo site, no navegador: reconhecido pela origem
 assert.equal(interpretar(toast(['João', 'Relatório\ncorpo'], 'outlook.office.com'), 'Opera.exe').assunto, 'Relatório');
+
+// fontes marcadas pelo dono (por exemplo, o Outlook da empresa em outro endereço)
+const empresa = toast(['Chefe', 'Reunião'], 'mail.empresa.com.br');
+assert.equal(interpretar(empresa, 'Opera.exe'), null);
+assert.deepEqual(interpretar(empresa, 'Opera.exe', [{ app: 'Opera.exe', origem: 'mail.empresa.com.br' }]), { de: 'Chefe', assunto: 'Reunião' });
+assert.equal(interpretar(empresa, 'Chrome', [{ app: 'Opera.exe', origem: 'mail.empresa.com.br' }]), null, 'marca vale só para o programa e a origem exatos');
 
 // outras notificações não entram, nem site que só imita o nome
 assert.equal(interpretar(toast(['Promo', 'x'], 'loja.com'), 'Chrome'), null);
@@ -40,6 +46,11 @@ assert.ok(lista[0].id !== lista[1].id);
 assert.equal(filtrar(lista, 'remetente')[0].assunto, '');
 assert.equal(filtrar(lista, 'completo')[0].assunto, 'Segundo');
 assert.deepEqual(filtrar(lista, 'desligado'), []);
+
+// diagnóstico: mostra programa e origem, nunca o texto
+const fontes = fontesVistas(arquivo);
+assert.ok(fontes.length >= 1 && fontes.every((f) => typeof f.app === 'string' && f.qtd > 0));
+assert.ok(!JSON.stringify(fontes).includes('Segundo'), 'o diagnóstico não vaza o conteúdo');
 
 // a chave de privacidade do Windows manda
 assert.equal(bloqueadoPeloWindows(['    Value    REG_SZ    Allow', '']), false);

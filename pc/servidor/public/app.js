@@ -433,33 +433,41 @@ function descricao(codigo) {
   return 'Temporal';
 }
 
+// Deixa o nome do hardware curto: tira (R), (TM), "CPU @ 3.4GHz" e afins.
+const limparNome = (t = '') => t.replace(/\((R|TM|r|tm)\)/g, '').replace(/\s+(CPU|Processor)\b.*$/i, '').replace(/\s+@.*$/, '').replace(/^\d+(st|nd|rd|th) Gen\s+/i, '').replace(/\s+/g, ' ').trim();
+
 function preencher(d) {
   $('cpuValor').textContent = d.cpu.uso ?? '—';
-  $('cpuDetalhe').textContent = d.cpu.nome;
+  $('cpuNome').textContent = limparNome(d.cpu.nome) || 'Processador';
+  $('cpuDetalhe').textContent = d.cpu.nucleos ? `${d.cpu.nucleos} threads` : '';
   carga('cpu', d.cpu.uso);
 
   $('gpuValor').textContent = d.gpu?.uso ?? '—';
+  $('gpuNome').textContent = limparNome(d.gpu?.nome) || 'Placa de vídeo';
   const sensores = [d.gpu?.temp != null && `${d.gpu.temp} °C`, d.gpu?.watts != null && `${d.gpu.watts} W`].filter(Boolean);
-  $('gpuDetalhe').textContent = sensores.length ? sensores.join(' · ') : d.gpu?.nome ?? 'Sem leitura';
+  $('gpuDetalhe').textContent = sensores.length ? sensores.join(' · ') : d.gpu ? 'sem sensores' : 'Sem leitura';
   carga('gpu', d.gpu?.uso);
 
   const pct = Math.round((100 * d.ram.usada) / d.ram.total);
   $('ramValor').textContent = virgula(d.ram.usada / GB);
-  $('ramDetalhe').textContent = `${pct}% de ${virgula(d.ram.total / GB)} GB`;
+  $('ramNome').textContent = `${virgula(d.ram.usada / GB)} de ${virgula(d.ram.total / GB)} GB`;
+  $('ramDetalhe').textContent = `${pct}% em uso · livre ${virgula((d.ram.total - d.ram.usada) / GB)} GB`;
   carga('ram', pct);
 
   if (d.rede) {
     const [v, un] = velocidade(d.rede.desce);
     $('redeValor').textContent = v;
     $('redeUn').textContent = un;
-    $('redeDetalhe').textContent = `↓ baixando · ↑ ${velocidade(d.rede.sobe).join(' ')}`;
+    $('redeNome').textContent = `↓ ${v} ${un}`;
+    $('redeDetalhe').textContent = `↑ ${velocidade(d.rede.sobe).join(' ')}`;
     picosRede.push(d.rede.desce);
     if (picosRede.length > 60) picosRede.shift();
     carga('rede', (100 * d.rede.desce) / Math.max(...picosRede, 1024 ** 2), false);
   } else {
     $('redeValor').textContent = '—';
     carga('rede', 0);
-    $('redeDetalhe').textContent = 'Sem leitura';
+    $('redeNome').textContent = 'Sem leitura';
+    $('redeDetalhe').textContent = '';
   }
 
   const c = d.clima;

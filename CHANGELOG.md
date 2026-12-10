@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.4.1
+- Nome do processador e da placa de vídeo, memória usada e total e velocidade da rede voltam nos blocos de uso do PC.
+- Espelho: opção de espelhar a tela inteira, aviso no app do PC quando a imagem sai preta e leitura dos quadros mais robusta.
+- E-mails: diagnóstico no app do PC mostra de onde vêm as notificações do Windows, e dá para marcar a sua fonte (por exemplo, o Outlook da empresa no navegador).
+- Bluetooth: diagnóstico no app do PC mostra o que o Windows informa de cada aparelho.
+- Texto do README e das mensagens revisado.
+
 ## 1.4.0
 - Temas: Grafite, Entardecer, Neon e Claro (só cores e fonte).
 - Painel editável: no app do PC, aba Painel, arraste e redimensione os blocos, esconda ou traga de volta. O celular atualiza sozinho.
