@@ -23,7 +23,8 @@ const umaLinha = (t = '') => t.trim().split(/\r?\n/)[0].slice(0, 120);
 const APP_OUTLOOK = /outlook|windowscommunicationsapps/i;
 const SITE_OUTLOOK = /^(https:\/\/)?outlook\.(office\.com|office365\.com|live\.com|cloud\.microsoft)\/?$/i;
 
-export function interpretar(payload, appId) {
+// `extras` são fontes que o próprio dono marcou como "isto é o meu e-mail" (programa + origem exatos).
+export function interpretar(payload, appId, extras = []) {
   const textos = [];
   let origem = '';
   for (const [, atributos, conteudo] of String(payload).matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)) {
@@ -31,12 +32,13 @@ export function interpretar(payload, appId) {
     if (/placement\s*=\s*["']attribution["']/.test(atributos)) origem = texto;
     else if (texto) textos.push(texto);
   }
-  if (!APP_OUTLOOK.test(appId) && !SITE_OUTLOOK.test(origem)) return null;
+  const marcada = extras.some((x) => x.app === appId && x.origem === origem);
+  if (!marcada && !APP_OUTLOOK.test(appId) && !SITE_OUTLOOK.test(origem)) return null;
   if (!textos.length) return null;
   return { de: umaLinha(textos[0]), assunto: umaLinha(textos[1]) };
 }
 
-export function lerNotificacoes(arquivo) {
+export function lerNotificacoes(arquivo, extras = []) {
   // somente leitura: o Windows continua dono do arquivo
   const db = new DatabaseSync(arquivo, { readOnly: true });
   try {
@@ -46,12 +48,36 @@ export function lerNotificacoes(arquivo) {
     consulta.setReadBigInts(true);
     const lista = [];
     for (const r of consulta.all()) {
-      const email = interpretar(Buffer.from(r.payload ?? '').toString('utf8'), String(r.app));
+      const email = interpretar(Buffer.from(r.payload ?? '').toString('utf8'), String(r.app), extras);
       if (!email) continue;
       lista.push({ id: `n${r.id}-${r.chegada}`, ...email, quando: Number(r.chegada / 10000n - 11644473600000n) });
       if (lista.length === MAXIMO) break;
     }
     return lista;
+  } finally {
+    db.close();
+  }
+}
+
+// Para o diagnóstico: de onde vêm as notificações que o Windows recebeu (só programa e origem, nunca o texto).
+export function fontesVistas(arquivo) {
+  const db = new DatabaseSync(arquivo, { readOnly: true });
+  try {
+    const consulta = db.prepare(`SELECT n.Payload AS payload, n.ArrivalTime AS chegada, h.PrimaryId AS app
+      FROM Notification n JOIN NotificationHandler h ON n.HandlerId = h.RecordId
+      WHERE n.Type = 'toast' ORDER BY n.ArrivalTime DESC LIMIT 300`);
+    consulta.setReadBigInts(true);
+    const grupos = new Map();
+    for (const r of consulta.all()) {
+      const xml = Buffer.from(r.payload ?? '').toString('utf8');
+      const origem = decodificar((/<text\b[^>]*placement\s*=\s*["']attribution["'][^>]*>([\s\S]*?)<\/text>/.exec(xml)?.[1] ?? '').trim()).slice(0, 120);
+      const app = String(r.app).slice(0, 200);
+      const chave = `${app}\n${origem}`;
+      const g = grupos.get(chave) ?? { app, origem, qtd: 0, ultima: Number(r.chegada / 10000n - 11644473600000n) };
+      g.qtd += 1;
+      grupos.set(chave, g);
+    }
+    return [...grupos.values()].sort((a, b) => b.ultima - a.ultima).slice(0, 15);
   } finally {
     db.close();
   }
@@ -73,6 +99,8 @@ const consentimento = async () => !bloqueadoPeloWindows(await Promise.all(
 
 // ---------- coleta contínua ----------
 let modo = 'desligado';
+let extras = [];
+const arquivoNotificacoes = () => path.join(process.env.LOCALAPPDATA ?? '', 'Microsoft', 'Windows', 'Notifications', 'wpndatabase.db');
 let estado = { estado: 'desligado', fonte: null, lista: [] };
 let classico = null; // { quando, lista, total }
 let ajudante = null;
@@ -123,8 +151,7 @@ async function coletar() {
       } else if (!(await consentimento())) {
         estado = { estado: 'bloqueado', fonte: null, lista: [] };
       } else {
-        const arquivo = path.join(process.env.LOCALAPPDATA ?? '', 'Microsoft', 'Windows', 'Notifications', 'wpndatabase.db');
-        estado = { estado: 'ok', fonte: 'notificacoes', lista: lerNotificacoes(arquivo) };
+        estado = { estado: 'ok', fonte: 'notificacoes', lista: lerNotificacoes(arquivoNotificacoes(), extras) };
       }
     }
   } catch (e) {
@@ -135,11 +162,22 @@ async function coletar() {
   }
 }
 
-export function iniciarEmails(modoInicial) {
+export function iniciarEmails(modoInicial, fontesMarcadas = []) {
   modo = modoInicial;
+  extras = fontesMarcadas;
   coletar();
   const relogio = setInterval(coletar, 4000);
   return () => { clearInterval(relogio); desligarClassico(); };
+}
+
+export function definirFontes(lista) {
+  extras = lista;
+  coletar();
+}
+
+export function diagnostico() {
+  if (process.platform !== 'win32') return [];
+  try { return fontesVistas(arquivoNotificacoes()); } catch { return null; }
 }
 
 export function definirModo(novo) {

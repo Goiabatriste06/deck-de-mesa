@@ -24,6 +24,7 @@ function mostrarEmails(m) {
 
 function mostrar(e) {
   atual = e;
+  marcadas = e.emailsFontes ?? [];
   $('versao').textContent = `versão ${e.versao}`;
   $('qr').hidden = !e.qr;
   if (e.qr) $('qr').src = e.qr;
@@ -47,6 +48,10 @@ function mostrar(e) {
   desenharPainel(e);
   $('faixaEspelho').hidden = !e.espelho.ativo;
   $('nomeEspelho').textContent = e.espelho.nome ?? '';
+  $('avisoEspelho').textContent = {
+    preto: 'A imagem está saindo preta. Isso acontece com alguns programas (vídeo protegido, jogo em tela cheia, navegador com aceleração). Pare e tente "Tela inteira" ou outra janela.',
+    semquadros: 'Ainda não chegou nenhuma imagem dessa janela. Tente outra janela ou "Tela inteira".',
+  }[e.espelho.aviso] ?? '';
   contar();
 }
 
@@ -94,6 +99,45 @@ document.querySelectorAll('[data-aba]').forEach((b) => b.addEventListener('click
   document.querySelectorAll('main section').forEach((s) => { s.hidden = s.id !== b.dataset.aba; });
 }));
 $('modo').addEventListener('change', () => window.deck.modoEmails($('modo').value).then(mostrar));
+let marcadas = [];
+const mesma = (a, b) => a.app === b.app && a.origem === b.origem;
+async function listarFontes() {
+  const lista = await window.deck.emailsDiagnostico();
+  if (lista === null) { $('fontes').textContent = 'Não consegui ler as notificações do Windows.'; return; }
+  if (!lista.length) { $('fontes').textContent = 'O Windows ainda não recebeu nenhuma notificação. Ligue as notificações do Outlook no site e do navegador, e peça um e-mail de teste.'; return; }
+  $('fontes').replaceChildren(...lista.map((f) => {
+    const rotulo = document.createElement('label');
+    rotulo.className = 'fonte';
+    const marca = document.createElement('input');
+    marca.type = 'checkbox';
+    marca.checked = marcadas.some((x) => mesma(x, f));
+    marca.addEventListener('change', () => {
+      const resto = marcadas.filter((x) => !mesma(x, f));
+      marcadas = marca.checked ? [...resto, { app: f.app, origem: f.origem }] : resto;
+      window.deck.emailsFontes(marcadas).then(mostrar);
+    });
+    const texto = document.createElement('span');
+    texto.textContent = `${f.app}${f.origem ? ` · ${f.origem}` : ''} (${f.qtd} aviso${f.qtd > 1 ? 's' : ''}, último às ${new Date(f.ultima).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})`;
+    rotulo.append(marca, texto);
+    return rotulo;
+  }));
+}
+async function verBluetooth() {
+  $('listaBt').textContent = 'Lendo (pode levar alguns segundos)...';
+  const lista = await window.deck.bluetoothDiagnostico();
+  if (lista === null) { $('listaBt').textContent = 'Não consegui ler os aparelhos Bluetooth.'; return; }
+  if (!lista.length) { $('listaBt').textContent = 'O Windows não encontrou aparelhos Bluetooth pareados. Mouse ou fone com receptor USB próprio não contam como Bluetooth.'; return; }
+  $('listaBt').replaceChildren(...lista.map((a) => {
+    const p = document.createElement('p');
+    p.className = 'fonte';
+    const estado = a.conectado === null ? 'estado desconhecido' : a.conectado ? 'conectado' : 'desconectado';
+    p.textContent = `${a.nome} · ${a.tipo === 'le' ? 'Bluetooth LE' : 'Bluetooth clássico'} · ${estado} · ${a.bateria === null ? 'não informa bateria' : `${a.bateria}%`}`;
+    return p;
+  }));
+}
+$('verBt').addEventListener('click', verBluetooth);
+$('verFontes').addEventListener('click', listarFontes);
+$('diagnostico').addEventListener('toggle', () => { if ($('diagnostico').open) listarFontes(); });
 $('privacidade').addEventListener('click', () => window.deck.privacidade());
 $('testar').addEventListener('click', async () => {
   const r = await window.deck.testarEmail();

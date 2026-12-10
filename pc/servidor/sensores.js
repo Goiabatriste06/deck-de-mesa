@@ -137,7 +137,7 @@ export function iniciarSensores(localSalvo) {
 export function lerSensores() {
   return {
     pc: os.hostname(),
-    cpu: { uso: estado.cpu, nome: os.cpus()[0]?.model.trim() ?? '' },
+    cpu: { uso: estado.cpu, nome: os.cpus()[0]?.model.trim() ?? '', nucleos: os.cpus().length },
     gpu: estado.gpu,
     ram: { usada: os.totalmem() - os.freemem(), total: os.totalmem() },
     rede: estado.rede,

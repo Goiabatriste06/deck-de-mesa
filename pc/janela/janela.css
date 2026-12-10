@@ -49,3 +49,5 @@ textarea { resize: vertical; min-height: 64px; }
 .esconder { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; padding: 0; border-radius: 50%; line-height: 1; font-size: 14px; background: rgba(0, 0, 0, 0.45); color: #fff; }
 .alca { position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, var(--destaque) 50%); border-bottom-right-radius: 8px; opacity: 0.8; }
 #ocultos { margin: 12px 0; }
+.fonte { display: flex; gap: 8px; align-items: center; padding: 6px 0; font-size: 13px; }
+#diagnostico summary { cursor: pointer; font-weight: 500; }

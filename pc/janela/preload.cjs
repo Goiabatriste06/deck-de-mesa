@@ -17,5 +17,8 @@ contextBridge.exposeInMainWorld('deck', {
   espelhoParar: () => ipcRenderer.invoke('espelhoParar'),
   painelSalvar: (p) => ipcRenderer.invoke('painelSalvar', p),
   painelPadrao: () => ipcRenderer.invoke('painelPadrao'),
+  emailsDiagnostico: () => ipcRenderer.invoke('emailsDiagnostico'),
+  emailsFontes: (l) => ipcRenderer.invoke('emailsFontes', l),
+  bluetoothDiagnostico: () => ipcRenderer.invoke('bluetoothDiagnostico'),
   aoMudar: (fn) => ipcRenderer.on('mudou', () => fn()),
 });
