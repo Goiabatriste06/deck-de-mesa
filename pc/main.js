@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, dialog, shell } from 'electron';
+import { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, dialog, shell, desktopCapturer, session } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
@@ -10,6 +10,8 @@ let janela = null;
 let bandeja = null;
 let servidor = null;
 let saindo = false;
+let captura = null;
+let espelhando = null; // nome da janela transmitida, só na memória
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.on('second-instance', () => abrir());
@@ -46,7 +48,43 @@ async function estado() {
     versao: app.getVersion(),
     emails: servidor.emails(),
     local: servidor.local(),
+    espelho: { ativo: servidor.espelho.ativo(), nome: espelhando },
   };
+}
+
+const ehNossa = (nome) => /^Deck de Mesa$/i.test(nome);
+
+async function janelasAbertas() {
+  const fontes = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 320, height: 200 }, fetchWindowIcons: false });
+  return fontes.filter((f) => f.name.trim() && !ehNossa(f.name));
+}
+
+function pararEspelho() {
+  const c = captura;
+  captura = null;
+  espelhando = null;
+  if (c && !c.isDestroyed()) c.destroy();
+  servidor?.espelho.parar();
+}
+
+async function iniciarEspelho(id) {
+  if (typeof id !== 'string') return;
+  const fonte = (await janelasAbertas()).find((f) => f.id === id);
+  if (!fonte) return;
+  pararEspelho();
+  const sessao = session.fromPartition('espelho');
+  // a janela escondida só consegue capturar a janela que o dono escolheu
+  sessao.setDisplayMediaRequestHandler((_req, resposta) => resposta({ video: fonte }));
+  captura = new BrowserWindow({
+    show: false, width: 400, height: 300,
+    webPreferences: { preload: path.join(RAIZ, 'espelho', 'preload.cjs'), partition: 'espelho', contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false },
+  });
+  captura.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  captura.webContents.on('will-navigate', (e) => e.preventDefault());
+  captura.on('closed', () => { if (espelhando) pararEspelho(); janela?.webContents.send('mudou'); });
+  espelhando = fonte.name;
+  servidor.espelho.iniciar();
+  await captura.loadFile(path.join(RAIZ, 'espelho', 'captura.html'));
 }
 
 app.whenReady().then(async () => {
@@ -64,6 +102,13 @@ app.whenReady().then(async () => {
   }
 
   ipcMain.handle('estado', estado);
+  ipcMain.handle('espelhoJanelas', async () => (await janelasAbertas()).map((f) => ({ id: f.id, nome: f.name, miniatura: f.thumbnail.toDataURL() })));
+  ipcMain.handle('espelhoIniciar', async (_e, id) => { await iniciarEspelho(id); return estado(); });
+  ipcMain.handle('espelhoParar', () => { pararEspelho(); return estado(); });
+  ipcMain.on('quadro', (e, dados) => {
+    if (captura && e.sender === captura.webContents && dados instanceof ArrayBuffer) servidor.espelho.quadro(Buffer.from(dados));
+  });
+  ipcMain.on('espelhoFim', (e) => { if (captura && e.sender === captura.webContents) { pararEspelho(); janela?.webContents.send('mudou'); } });
   ipcMain.handle('gerarCodigo', () => { servidor.novoCodigo(); return estado(); });
   ipcMain.handle('revogar', () => { servidor.revogar(); return estado(); });
   ipcMain.handle('atalhos', () => lerAtalhos());
@@ -91,5 +136,5 @@ app.whenReady().then(async () => {
   if (!process.argv.includes('--escondido')) abrir();
 });
 
-app.on('before-quit', () => { saindo = true; });
+app.on('before-quit', () => { saindo = true; pararEspelho(); });
 app.on('window-all-closed', () => {});

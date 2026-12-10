@@ -145,3 +145,6 @@ nav button.atual { background: var(--elevado); color: var(--texto); }
 @keyframes descer { from { transform: translateY(-120%); } }
 @media (prefers-reduced-motion: reduce) { #chegou { animation: none; } }
 #recado { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 90vw; padding: 10px 16px; border-radius: 12px; background: var(--texto); color: var(--noite); font-size: 13px; font-weight: 600; }
+#espelho { align-items: center; justify-content: center; padding: 0; background: #000; }
+#espelho img { width: 100%; height: 100%; object-fit: contain; }
+#espelho p { text-align: center; color: var(--texto); max-width: 320px; }

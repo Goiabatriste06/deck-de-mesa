@@ -1,5 +1,8 @@
 # Mudanças
 
+## 1.3.0
+- Espelho de janela: escolha uma janela no app do PC e ela vira um segundo monitor na tela Espelho do celular (sem som).
+
 ## 1.2.0
 - Bateria dos aparelhos Bluetooth conectados (controle, fone, mouse, caixa de som, teclado), só ícone e porcentagem.
 - Ícones próprios; só aparece o que está conectado no momento.

@@ -79,6 +79,27 @@ const resposta = await new Promise((ok, falha) => {
 });
 assert.equal(resposta, `DECKDEMESA ${porta} ${s.fingerprint}`);
 
+// espelho de janela: só com cookie, só quando ligado, só JPEG
+assert.equal((await chamar('/api/espelho')).status, 401, 'espelho exige pareamento');
+assert.equal((await chamar('/api/espelho', { headers: { cookie } })).status, 404, 'desligado não transmite');
+s.espelho.iniciar();
+assert.equal(s.espelho.quadro(Buffer.from('não é imagem')), false, 'só JPEG entra');
+const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+const trecho = await new Promise((ok, falha) => {
+  const req = https.request({ host: '127.0.0.1', port: porta, path: '/api/espelho', rejectUnauthorized: false, headers: { host: `localhost:${porta}`, cookie } }, (res) => {
+    assert.match(res.headers['content-type'], /multipart\/x-mixed-replace/);
+    res.once('data', (d) => { req.destroy(); ok(d); });
+  });
+  req.on('error', (e) => { if (e.code !== 'ECONNRESET') falha(e); });
+  req.end();
+  setTimeout(() => s.espelho.quadro(jpeg), 200);
+  setTimeout(() => falha(new Error('espelho sem quadro')), 3000);
+});
+assert.ok(trecho.includes('image/jpeg'));
+assert.equal(JSON.parse((await chamar('/api/status', { headers: { cookie } })).texto).espelho.ativo, true);
+s.espelho.parar();
+assert.equal((await chamar('/api/espelho', { headers: { cookie } })).status, 404);
+
 s.revogar();
 assert.equal((await chamar('/api/status', { headers: { cookie } })).status, 401);
 

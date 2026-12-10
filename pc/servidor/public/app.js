@@ -84,12 +84,22 @@ async function enviar(rota, corpo) {
 }
 
 // ---------- telas (toque no menu ou arraste) ----------
-const PAGINAS = ['painel', 'emails', 'atalhos'];
+const PAGINAS = ['painel', 'emails', 'atalhos', 'espelho'];
+let espelhoAtivo = false;
 let pagina = 'painel';
 function irPara(nome) {
   pagina = nome;
   for (const p of PAGINAS) $(p).hidden = p !== nome;
   document.querySelectorAll('[data-pagina]').forEach((b) => b.classList.toggle('atual', b.dataset.pagina === nome));
+  atualizarEspelho();
+}
+// o vídeo só é pedido quando a tela está aberta e o PC está transmitindo
+function atualizarEspelho() {
+  const ver = pagina === 'espelho' && espelhoAtivo;
+  $('espelhoVazio').hidden = ver;
+  $('tela').hidden = !ver;
+  if (ver && !$('tela').getAttribute('src')) $('tela').src = '/api/espelho';
+  if (!ver && $('tela').getAttribute('src')) $('tela').removeAttribute('src');
 }
 // ao sair da tela de e-mails, os novos passam a contar como vistos
 function trocar(nome) {
@@ -465,6 +475,7 @@ async function atualizar() {
     preencherControle(d);
     preencherEmails(d.emails);
     preencherBluetooth(d.bluetooth);
+    if (espelhoAtivo !== Boolean(d.espelho?.ativo)) { espelhoAtivo = Boolean(d.espelho?.ativo); atualizarEspelho(); }
   } catch {
     if ($('parear').hidden) { mostrar('painel'); conexao(false); }
     else if ($('app').hidden) { mostrar('painel'); conexao(false); }
