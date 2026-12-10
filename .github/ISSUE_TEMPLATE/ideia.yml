@@ -1,0 +1,14 @@
+name: Ideia
+description: Sugerir uma função nova
+labels: [enhancement]
+body:
+  - type: textarea
+    id: quero
+    attributes:
+      label: O que você quer fazer
+    validations:
+      required: true
+  - type: textarea
+    id: hoje
+    attributes:
+      label: Como faz hoje, se faz

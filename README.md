@@ -7,6 +7,7 @@
   <a href="../../releases/latest"><img alt="Versão" src="https://img.shields.io/github/v/release/Goiabatriste06/deck-de-mesa?label=vers%C3%A3o"></a>
   <img alt="Windows 11" src="https://img.shields.io/badge/PC-Windows%2010%2F11-5E5E66">
   <img alt="Android 8+" src="https://img.shields.io/badge/celular-Android%208%2B-5E5E66">
+  <img alt="PRs bem-vindos" src="https://img.shields.io/badge/PRs-bem--vindos-5E5E66">
 </p>
 
 <p align="center">
@@ -29,12 +30,28 @@
 
 Todas as versões e as somas de verificação (`SHA256SUMS.txt`) ficam em [Releases](../../releases). O repositório é privado, então é preciso estar logado no GitHub para baixar.
 
+**Conferir o arquivo (opcional).** Cada versão traz um `SHA256SUMS.txt`. No PowerShell:
+
+```powershell
+Get-FileHash .\DeckDeMesa-Setup.exe -Algorithm SHA256
+```
+
+O resultado deve ser igual ao da linha do `.exe` em `SHA256SUMS.txt`.
+
 > **Aviso do Windows:** o instalador não é assinado com certificado pago, então o SmartScreen avisa. Clique em **Mais informações → Executar assim mesmo**.
 
 Transforma um celular Android parado em um painel de mesa para quem trabalha o dia inteiro no computador. Ele fica em pé ao lado do monitor e mostra o que importa sem você trocar de janela: e-mails novos do Outlook, a música que está tocando, o clima e quanto o PC está sendo exigido. Em outra tela, ficam botões de atalho, no estilo de um stream deck.
 
 Tudo conversa pela sua rede Wi-Fi. Não existe conta, nuvem nem servidor de terceiros: o celular fala direto com o seu PC.
 
+
+## Começar em 3 passos
+
+1. Instale o `.exe` no PC e abra o Deck de Mesa. Ele fica ao lado do relógio do Windows.
+2. Instale o `.apk` no celular, com o celular no mesmo Wi-Fi.
+3. No app do PC, clique em **Gerar QR code**. No celular, toque em **Escanear QR code**.
+
+Pronto. O painel aparece no celular. Detalhes e dicas estão em [Instalar](#instalar).
 
 ## Como ele é
 
@@ -115,6 +132,26 @@ Baixe os dois arquivos na seção [Baixar](#baixar) e siga os passos.
 
 Se uma atualização do `.apk` for recusada, desinstale o app antigo e instale de novo.
 
+## O que é suportado
+
+| | Suporte oficial | Melhor esforço |
+|---|---|---|
+| PC | Windows 11 | Windows 10 |
+| Celular | Android 8 ou mais novo | Outros navegadores abrindo `https://IP-DO-PC:3443` |
+| E-mails | Outlook clássico aberto; Outlook novo ou site, com notificações ligadas | Outros clientes que mostrem notificações do Windows |
+| Rede | Mesma rede Wi-Fi local | Rede com isolamento de aparelhos (roteador de visitantes) não funciona |
+
+## O que sai do PC
+
+| Dado | Vai para o celular? |
+|---|---|
+| Remetente e assunto dos e-mails | Sim (você escolhe remetente e assunto, só remetente ou nada) |
+| Corpo dos e-mails | Nunca é lido |
+| Música, clima, uso do PC | Sim |
+| Bateria Bluetooth | Só o tipo (mouse, fone...) e a porcentagem, nunca o nome do aparelho |
+| Imagem de uma janela | Só quando você liga o Espelho, e só para o celular pareado |
+| Qualquer coisa para a internet | Só o clima (cidade e coordenadas para o serviço Open-Meteo) |
+
 ## Segurança
 
 Foi pensado para ficar só na sua rede, mas sem facilitar a vida de quem estiver nela:
@@ -154,6 +191,14 @@ Não resolveu? [Abra uma issue](../../issues/new/choose). Falhas de segurança: 
 - Só o PC com Windows é suportado (a leitura de música, volume e notificações usa recursos do Windows).
 - O Outlook é lido pelo que o Windows e o Outlook clássico expõem; não há login nem integração com a nuvem da Microsoft.
 - O `.exe` e o `.apk` não são assinados com certificado pago.
+
+## Contribuir
+
+Ideias, problemas e melhorias são bem-vindos. Leia o [CONTRIBUTING.md](CONTRIBUTING.md) e o [Código de Conduta](CODE_OF_CONDUCT.md). Para algo que mexe com segurança, use o [SECURITY.md](SECURITY.md).
+
+## Licença
+
+Ainda não definida. O projeto é privado por enquanto, e a licença será escolhida antes de abrir o código.
 
 ## Créditos
 

@@ -90,10 +90,13 @@ jobs:
           cp arquivos/DeckDeMesa-PC/*.exe DeckDeMesa-Setup.exe
           cp arquivos/DeckDeMesa-Android/DeckDeMesa.apk DeckDeMesa.apk
           sha256sum DeckDeMesa-Setup.exe DeckDeMesa.apk > SHA256SUMS.txt
-          notas="Versão $versao. Veja o que mudou em CHANGELOG.md."
+          # notas da versão: a seção do CHANGELOG.md que corresponde a ela
+          awk -v v="$versao" '$0 ~ "^## " v "$" {on=1; next} /^## /{on=0} on' CHANGELOG.md > notas.md
+          [ -s notas.md ] || echo "Versão $versao." > notas.md
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" DeckDeMesa-Setup.exe DeckDeMesa.apk SHA256SUMS.txt --clobber
+            gh release edit "$tag" --notes-file notas.md
           else
             gh release create "$tag" DeckDeMesa-Setup.exe DeckDeMesa.apk SHA256SUMS.txt \
-              --target "$GITHUB_SHA" --title "Deck de Mesa $versao" --notes "$notas" --latest
+              --target "$GITHUB_SHA" --title "Deck de Mesa $versao" --notes-file notas.md --latest
           fi
