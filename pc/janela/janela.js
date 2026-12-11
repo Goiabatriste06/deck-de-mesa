@@ -50,6 +50,7 @@ function mostrar(e) {
   $('nomeEspelho').textContent = e.espelho.nome ?? '';
   $('avisoEspelho').textContent = {
     preto: 'A imagem está saindo preta. Isso acontece com alguns programas (vídeo protegido, jogo em tela cheia, navegador com aceleração). Pare e tente "Tela inteira" ou outra janela.',
+    alternativo: 'A captura normal saiu preta, então o app passou para o modo alternativo (imagem um pouco menos fluida). Se continuar preta, tente "Tela inteira".',
     semquadros: 'Ainda não chegou nenhuma imagem dessa janela. Tente outra janela ou "Tela inteira".',
   }[e.espelho.aviso] ?? '';
   contar();
@@ -131,7 +132,7 @@ async function verBluetooth() {
     const p = document.createElement('p');
     p.className = 'fonte';
     const estado = a.conectado === null ? 'estado desconhecido' : a.conectado ? 'conectado' : 'desconectado';
-    p.textContent = `${a.nome} · ${a.tipo === 'le' ? 'Bluetooth LE' : 'Bluetooth clássico'} · ${estado} · ${a.bateria === null ? 'não informa bateria' : `${a.bateria}%`}`;
+    p.textContent = `${a.nome} · ${a.tipo === 'le' ? 'Bluetooth LE' : 'Bluetooth clássico'} · ${estado} · ${a.bateria === null ? `não informa bateria (${a.nos} itens do Windows)` : `${a.bateria}%`}`;
     return p;
   }));
 }
