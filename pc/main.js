@@ -12,6 +12,7 @@ let servidor = null;
 let saindo = false;
 let captura = null;
 let espelhoAviso = '';
+let espelhoFonte = null;
 let espelhando = null; // nome da janela transmitida, só na memória
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -66,7 +67,27 @@ async function janelasAbertas() {
     .sort((a, b) => Number(b.id.startsWith('screen:')) - Number(a.id.startsWith('screen:')));
 }
 
+let sondagem = null;
+// Plano B: se a captura em video sair preta, pega miniaturas grandes da fonte e manda como quadros.
+function iniciarSondagem(id) {
+  clearInterval(sondagem);
+  const tela = id.startsWith('screen:');
+  let ocupado = false;
+  sondagem = setInterval(async () => {
+    if (ocupado) return;
+    ocupado = true;
+    try {
+      const fontes = await desktopCapturer.getSources({ types: [tela ? 'screen' : 'window'], thumbnailSize: { width: 1280, height: 720 }, fetchWindowIcons: false });
+      const f = fontes.find((x) => x.id === id);
+      if (f && !f.thumbnail.isEmpty()) servidor.espelho.quadro(f.thumbnail.toJPEG(70));
+    } catch { /* tenta de novo no proximo ciclo */ }
+    ocupado = false;
+  }, tela ? 150 : 300);
+}
+
 function pararEspelho() {
+  clearInterval(sondagem);
+  sondagem = null;
   const c = captura;
   captura = null;
   espelhando = null;
@@ -91,6 +112,7 @@ async function iniciarEspelho(id) {
   captura.webContents.on('will-navigate', (e) => e.preventDefault());
   captura.on('closed', () => { if (espelhando) pararEspelho(); janela?.webContents.send('mudou'); });
   espelhando = fonte.name;
+  espelhoFonte = fonte.id;
   servidor.espelho.iniciar();
   await captura.loadFile(path.join(RAIZ, 'espelho', 'captura.html'));
 }
@@ -121,6 +143,14 @@ app.whenReady().then(async () => {
   ipcMain.on('espelhoAviso', (e, tipo) => {
     if (!captura || e.sender !== captura.webContents) return;
     espelhoAviso = ['preto', 'semquadros'].includes(tipo) ? tipo : '';
+    if (espelhoAviso && espelhoFonte) {
+      const id = espelhoFonte;
+      const c = captura;
+      captura = null;
+      if (c && !c.isDestroyed()) { c.removeAllListeners('closed'); c.destroy(); }
+      espelhoAviso = 'alternativo';
+      iniciarSondagem(id);
+    }
     janela?.webContents.send('mudou');
   });
   ipcMain.on('espelhoFim', (e) => { if (captura && e.sender === captura.webContents) { pararEspelho(); janela?.webContents.send('mudou'); } });

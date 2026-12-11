@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.4.2
+- Bluetooth: a bateria agora é procurada em todos os itens do aparelho no Windows (fones como o QCY passam a aparecer).
+- Espelho: se a captura sair preta, o app troca sozinho para um modo alternativo; o celular avisa quando não chega imagem.
+- Blocos de CPU, GPU, memória e rede mostram as duas linhas de detalhe também no tamanho padrão.
+
 ## 1.4.1
 - Nome do processador e da placa de vídeo, memória usada e total e velocidade da rede voltam nos blocos de uso do PC.
 - Espelho: opção de espelhar a tela inteira, aviso no app do PC quando a imagem sai preta e leitura dos quadros mais robusta.

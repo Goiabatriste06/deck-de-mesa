@@ -176,8 +176,9 @@ nav button.atual { background: var(--elevado); color: var(--texto); }
 #espelho p { text-align: center; color: var(--texto); max-width: 320px; }
 
 /* blocos pequenos: tira o que não cabe */
-@container (max-height: 66px) { .carga .fraco:not(.nome) { display: none; } }
-@container (max-height: 50px) { .carga .fraco, .carga .barra { display: none; } }
+@container (max-height: 80px) { .carga .valor { font-size: 18px; } .carga { row-gap: 0; padding-top: 3px; padding-bottom: 3px; } }
+@container (max-height: 56px) { .carga .fraco:not(.nome) { display: none; } }
+@container (max-height: 44px) { .carga .fraco, .carga .barra { display: none; } }
 .carga { row-gap: 1px; }
 .carga .fraco { font-size: 11px; line-height: 1.25; }
 .carga .nome { color: var(--texto); opacity: 0.85; }

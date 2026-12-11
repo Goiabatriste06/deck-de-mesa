@@ -101,6 +101,8 @@ function aplicarPainel(p) {
 // ---------- telas (toque no menu ou arraste) ----------
 const PAGINAS = ['painel', 'emails', 'atalhos', 'espelho'];
 let espelhoAtivo = false;
+let esperaEspelho = null;
+$('tela').addEventListener('load', () => { $('espelhoEspera').hidden = true; });
 let pagina = 'painel';
 function irPara(nome) {
   pagina = nome;
@@ -113,8 +115,13 @@ function atualizarEspelho() {
   const ver = pagina === 'espelho' && espelhoAtivo;
   $('espelhoVazio').hidden = ver;
   $('tela').hidden = !ver;
-  if (ver && !$('tela').getAttribute('src')) $('tela').src = '/api/espelho';
-  if (!ver && $('tela').getAttribute('src')) $('tela').removeAttribute('src');
+  if (ver && !$('tela').getAttribute('src')) {
+    $('tela').src = '/api/espelho';
+    clearTimeout(esperaEspelho);
+    esperaEspelho = setTimeout(() => { $('espelhoEspera').hidden = !$('tela').hidden ? $('tela').naturalWidth > 0 : true; }, 4000);
+  }
+  if (!ver && $('tela').getAttribute('src')) { $('tela').removeAttribute('src'); clearTimeout(esperaEspelho); }
+  if (!ver) $('espelhoEspera').hidden = true;
 }
 // ao sair da tela de e-mails, os novos passam a contar como vistos
 function trocar(nome) {
