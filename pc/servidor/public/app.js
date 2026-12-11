@@ -85,12 +85,24 @@ async function enviar(rota, corpo) {
 
 // ---------- tema e blocos do painel (definidos no app do PC) ----------
 let painelTexto = '';
+const VARS_TEMA = ['--noite', '--bloco', '--elevado', '--linha', '--texto', '--fraco', '--sinal', '--alerta', '--aviso', '--ok', '--placa', '--fundo', '--rf'];
+const FONTES_TEMA = [
+  { id: 'geist', css: 'Geist, system-ui, sans-serif' }, { id: 'outfit', css: 'Outfit, system-ui, sans-serif' },
+  { id: 'space-grotesk', css: "'Space Grotesk', system-ui, sans-serif" }, { id: 'inter', css: 'Inter, system-ui, sans-serif' },
+  { id: 'jetbrains-mono', css: "'JetBrains Mono', ui-monospace, monospace" }, { id: 'playfair-display', css: "'Playfair Display', Georgia, serif" },
+  { id: 'bebas-neue', css: "'Bebas Neue', Impact, sans-serif" }, { id: 'sistema', css: 'system-ui, sans-serif' }, { id: 'serifa', css: 'Georgia, serif' },
+];
 function aplicarPainel(p) {
   if (!p?.blocos) return;
   const texto = JSON.stringify(p);
   if (texto === painelTexto) return;
   painelTexto = texto;
   document.documentElement.dataset.tema = p.tema;
+  const estilo = document.documentElement.style;
+  for (const k of VARS_TEMA) estilo.removeProperty(k);
+  if (p.tema === 'personalizado' && p.personalizado && window.TemaDeck) {
+    for (const [k, v] of Object.entries(window.TemaDeck.derivar(p.personalizado, FONTES_TEMA))) estilo.setProperty(k, v);
+  }
   document.querySelectorAll('#painel [data-bloco]').forEach((el) => {
     const b = p.blocos[el.dataset.bloco];
     el.hidden = !b?.on;

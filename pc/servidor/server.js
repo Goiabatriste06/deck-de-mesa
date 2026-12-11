@@ -9,7 +9,7 @@ import selfsigned from 'selfsigned';
 import { iniciarSensores, lerSensores, definirLocal, buscarCidades, LOCAL_PADRAO } from './sensores.js';
 import { iniciarControle, lerControle, pedir, executar, lerAtalhos, lerCapa, definirPasta } from './controle.js';
 import { diagnosticarBluetooth, iniciarBluetooth, lerBluetooth } from './bluetooth.js';
-import { validarPainel, PADRAO, TEMAS, BLOCOS } from './painel.js';
+import { validarPainel, PADRAO, TEMAS, BLOCOS, FONTES } from './painel.js';
 import { criarEspelho } from './espelho.js';
 import { iniciarEmails, definirModo, definirFontes, diagnostico as diagnosticoEmails, lerEmails, MODOS } from './emails.js';
 
@@ -76,10 +76,11 @@ function lerJson(req) {
 const arquivos = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/tema.js': ['tema.js', 'text/javascript; charset=utf-8'],
   '/estilo.css': ['estilo.css', 'text/css; charset=utf-8'],
   ...Object.fromEntries([['controle', 'png'], ['mouse', 'png'], ['fone', 'png'], ['caixa', 'png'], ['teclado', 'svg'], ['bluetooth', 'svg']]
     .map(([n, e]) => [`/icones/${n}.${e}`, [`icones/${n}.${e}`, e === 'png' ? 'image/png' : 'image/svg+xml']])),
-  ...Object.fromEntries(['geist', 'outfit', 'space-grotesk'].flatMap((f) => [300, 400, 500, 600].map((w) => [`/fontes/${f}-${w}.woff2`, [`fontes/${f}-${w}.woff2`, 'font/woff2']]))),
+  ...Object.fromEntries(['geist', 'outfit', 'space-grotesk', 'inter', 'jetbrains-mono', 'playfair-display', 'bebas-neue'].flatMap((f) => [300, 400, 500, 600].filter((w) => fs.existsSync(path.join(RAIZ, `public/fontes/${f}-${w}.woff2`))).map((w) => [`/fontes/${f}-${w}.woff2`, [`fontes/${f}-${w}.woff2`, 'font/woff2']]))),
 };
 
 export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, aoMudar = () => {} }) {
@@ -238,6 +239,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     espelho,
     painel: () => config.painel,
     temas: () => TEMAS,
+    fontes: () => FONTES,
     blocos: () => BLOCOS,
     definirPainel(novo) {
       const ok = validarPainel(novo);
@@ -247,7 +249,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
       aoMudar();
       return true;
     },
-    restaurarPainel() { config.painel = PADRAO; fs.writeFileSync(arqConfig, JSON.stringify(config, null, 2)); aoMudar(); },
+    restaurarPainel() { config.painel = config.painel.personalizado ? { ...PADRAO, personalizado: config.painel.personalizado } : PADRAO; fs.writeFileSync(arqConfig, JSON.stringify(config, null, 2)); aoMudar(); },
     novoCodigo,
     codigoAtual,
     aparelhos: () => aparelhos.map(({ desde, ip }) => ({ desde, ip })),

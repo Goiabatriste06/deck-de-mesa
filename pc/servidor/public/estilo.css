@@ -11,6 +11,16 @@
 @font-face { font-family: 'Space Grotesk'; src: url(/fontes/space-grotesk-500.woff2) format('woff2'); font-weight: 500; font-display: swap; }
 @font-face { font-family: Outfit; src: url(/fontes/outfit-600.woff2) format('woff2'); font-weight: 600; font-display: swap; }
 @font-face { font-family: 'Space Grotesk'; src: url(/fontes/space-grotesk-600.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url(/fontes/inter-400.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url(/fontes/inter-500.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url(/fontes/inter-600.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url(/fontes/jetbrains-mono-400.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url(/fontes/jetbrains-mono-500.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'JetBrains Mono'; src: url(/fontes/jetbrains-mono-600.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Playfair Display'; src: url(/fontes/playfair-display-400.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Playfair Display'; src: url(/fontes/playfair-display-500.woff2) format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Playfair Display'; src: url(/fontes/playfair-display-600.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Bebas Neue'; src: url(/fontes/bebas-neue-400.woff2) format('woff2'); font-weight: 400; font-display: swap; }
 
 :root {
   --noite: #121214; --bloco: #1B1B1E; --elevado: #242428; --linha: #303035; --texto: #ECECEE; --fraco: #8D8D95;
@@ -41,7 +51,7 @@ body { margin: 0; background: var(--noite); background-image: var(--fundo); back
 [hidden] { display: none !important; }
 h1, h2, h3 { margin: 0; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
 ol { margin: 0; padding: 0; list-style: none; }
-button { font: inherit; font-weight: 600; color: var(--texto); background: var(--bloco); border: 0; border-radius: 12px; min-height: 44px; cursor: pointer; }
+button { font: inherit; font-weight: 600; color: var(--texto); background: var(--bloco); border: 0; border-radius: calc(12px * var(--rf, 1)); min-height: 44px; cursor: pointer; }
 button:active { transform: scale(0.97); }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--sinal); outline-offset: 2px; }
 svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -54,19 +64,19 @@ svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; s
 #parear h1 { font-size: 30px; }
 #parear p { margin: 0; color: var(--fraco); }
 #casas { display: flex; gap: 6px; }
-#casas span { flex: 1; max-width: 44px; height: 52px; display: grid; place-items: center; border-radius: 12px; background: var(--bloco); border: 1px solid var(--linha); font-size: 24px; }
+#casas span { flex: 1; max-width: 44px; height: 52px; display: grid; place-items: center; border-radius: calc(12px * var(--rf, 1)); background: var(--bloco); border: 1px solid var(--linha); font-size: 24px; }
 #parear #aviso { min-height: 20px; color: var(--alerta); }
 #conectar { background: var(--sinal); color: var(--noite); }
 #conectar:disabled { opacity: 0.35; }
 #teclado { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); gap: 8px; }
-#teclado button { font-size: 24px; font-weight: 500; border-radius: 14px; }
+#teclado button { font-size: 24px; font-weight: 500; border-radius: calc(14px * var(--rf, 1)); }
 
 /* ---------- estrutura ---------- */
 #app { position: fixed; top: 0; left: 0; transform-origin: 0 0; display: flex; overflow: hidden; touch-action: pan-y; transition: opacity 1s; }
 #app.noite { opacity: 0.75; }
 #app > main { flex: 1; min-width: 0; min-height: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 nav { width: 72px; flex: none; display: flex; flex-direction: column; gap: 4px; padding: 10px 8px; overflow: hidden; background: var(--bloco); }
-nav button { position: relative; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; padding: 0; background: transparent; color: var(--fraco); font-size: 11px; }
+nav button { position: relative; border-radius: calc(14px * var(--rf, 1)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; padding: 0; background: transparent; color: var(--fraco); font-size: 11px; }
 nav button.atual { background: var(--elevado); color: var(--texto); }
 #cheia { margin-top: auto; }
 #bt:not([hidden]) ~ #cheia { margin-top: 0; }
@@ -76,8 +86,8 @@ nav button.atual { background: var(--elevado); color: var(--texto); }
 .bt i { width: 30px; height: 30px; background: currentColor; -webkit-mask: var(--icone) center / contain no-repeat; mask: var(--icone) center / contain no-repeat; }
 .bt.baixa { color: var(--alerta); }
 :fullscreen #cheia { display: none; }
-#selo { position: absolute; top: 5px; right: 8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--texto); color: var(--noite); font-size: 11px; font-weight: 600; line-height: 18px; }
-.bloco { background: var(--bloco); border-radius: 18px; }
+#selo { position: absolute; top: 5px; right: 8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: calc(9px * var(--rf, 1)); background: var(--texto); color: var(--noite); font-size: 11px; font-weight: 600; line-height: 18px; }
+.bloco { background: var(--bloco); border-radius: calc(18px * var(--rf, 1)); }
 
 /* ---------- painel: grade de 12 colunas por 8 linhas, definida no app do PC ---------- */
 #app > #painel { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); gap: 10px; }
@@ -112,7 +122,7 @@ nav button.atual { background: var(--elevado); color: var(--texto); }
 
 .player { padding: 10px 12px 6px; display: flex; flex-direction: column; justify-content: space-between; }
 .faixaMusica { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.disco { position: relative; width: 68px; height: 68px; flex: none; border-radius: 12px; overflow: hidden; background: var(--elevado); display: grid; place-items: center; color: var(--fraco); }
+.disco { position: relative; width: 68px; height: 68px; flex: none; border-radius: calc(12px * var(--rf, 1)); overflow: hidden; background: var(--elevado); display: grid; place-items: center; color: var(--fraco); }
 #capa { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .textos { min-width: 0; }
 #titulo { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -127,7 +137,7 @@ nav button.atual { background: var(--elevado); color: var(--texto); }
 #volumeTexto { width: 24px; font-size: 12px; text-align: right; }
 
 /* carga do PC em vagas, como posições de um pátio */
-.carga { padding: 5px 11px; border-radius: 14px; background: var(--bloco); display: grid; align-content: center; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 3px; }
+.carga { padding: 5px 11px; border-radius: calc(14px * var(--rf, 1)); background: var(--bloco); display: grid; align-content: center; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 3px; }
 .carga h3 { font-size: 12px; font-weight: 500; color: var(--fraco); }
 .valor { font-weight: 500; font-size: 22px; line-height: 1; letter-spacing: -0.02em; }
 .valor small { font-size: 13px; font-weight: 500; color: var(--fraco); margin-left: 2px; }
@@ -141,9 +151,9 @@ nav button.atual { background: var(--elevado); color: var(--texto); }
 #emails { max-width: 620px; }
 #emails header { flex: none; display: flex; align-items: center; gap: 8px; }
 #emails h1 { flex: 1; font-size: 18px; }
-#emails header button { min-height: 34px; padding: 0 12px; font-size: 12px; border-radius: 10px; }
+#emails header button { min-height: 34px; padding: 0 12px; font-size: 12px; border-radius: calc(10px * var(--rf, 1)); }
 #som[aria-pressed="false"] { color: var(--fraco); }
-#lista { min-height: 0; display: flex; flex-direction: column; overflow-y: auto; border-radius: 14px; }
+#lista { min-height: 0; display: flex; flex-direction: column; overflow-y: auto; border-radius: calc(14px * var(--rf, 1)); }
 #lista { flex: none; max-height: 100%; }
 #lista .email { flex: none; height: 42px; grid-template-columns: 44px minmax(0, 1fr); }
 #lista .email b { font-size: 13px; }
@@ -156,21 +166,21 @@ nav button.atual { background: var(--elevado); color: var(--texto); }
 #app > #atalhos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .grupo { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto repeat(4, minmax(0, 1fr)); gap: 8px; }
 .grupo h2 { font-size: 13px; font-weight: 500; color: var(--fraco); padding: 4px 2px; }
-.grupo button { min-width: 0; min-height: 0; display: flex; align-items: center; gap: 12px; padding: 0 14px; text-align: left; font-size: 15px; font-weight: 500; line-height: 1.15; border-radius: 16px; }
+.grupo button { min-width: 0; min-height: 0; display: flex; align-items: center; gap: 12px; padding: 0 14px; text-align: left; font-size: 15px; font-weight: 500; line-height: 1.15; border-radius: calc(16px * var(--rf, 1)); }
 .grupo svg { color: var(--fraco); }
 .grupo button.alerta { background: var(--alerta); color: #fff; }
 .grupo button.alerta svg { color: #fff; }
 
 .parado .cx:not([data-bloco=relogio]), .parado #atalhos, .parado #lista { opacity: 0.35; }
 
-#chegou { position: fixed; left: 10px; right: 10px; top: 10px; display: flex; align-items: center; gap: 12px; padding: 10px 16px; min-height: 56px; border-radius: 16px; background: var(--elevado); color: var(--texto); text-align: left; border: 1px solid var(--linha); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); animation: descer 0.35s ease-out; }
+#chegou { position: fixed; left: 10px; right: 10px; top: 10px; display: flex; align-items: center; gap: 12px; padding: 10px 16px; min-height: 56px; border-radius: calc(16px * var(--rf, 1)); background: var(--elevado); color: var(--texto); text-align: left; border: 1px solid var(--linha); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); animation: descer 0.35s ease-out; }
 #chegou::before { content: ''; width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--aviso); }
 #chegou b { font-size: 15px; font-weight: 600; white-space: nowrap; }
 #chegouDe { white-space: nowrap; max-width: 30%; overflow: hidden; text-overflow: ellipsis; }
 #chegouAssunto { flex: 1; min-width: 0; font-weight: 400; color: var(--fraco); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @keyframes descer { from { transform: translateY(-120%); } }
 @media (prefers-reduced-motion: reduce) { #chegou { animation: none; } }
-#recado { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 90vw; padding: 10px 16px; border-radius: 12px; background: var(--texto); color: var(--noite); font-size: 13px; font-weight: 600; }
+#recado { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 90vw; padding: 10px 16px; border-radius: calc(12px * var(--rf, 1)); background: var(--texto); color: var(--noite); font-size: 13px; font-weight: 600; }
 #espelho { align-items: center; justify-content: center; padding: 0; background: #000; }
 #espelho img { width: 100%; height: 100%; object-fit: contain; }
 #espelho p { text-align: center; color: var(--texto); max-width: 320px; }

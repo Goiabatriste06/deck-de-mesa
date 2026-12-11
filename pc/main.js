@@ -52,7 +52,7 @@ async function estado() {
     emailsFontes: servidor.emailsFontes(),
     local: servidor.local(),
     espelho: { ativo: servidor.espelho.ativo(), nome: espelhando, aviso: espelhoAviso },
-    painel: servidor.painel(), temas: servidor.temas(), blocos: servidor.blocos(),
+    painel: servidor.painel(), temas: servidor.temas(), fontes: servidor.fontes(), blocos: servidor.blocos(),
   };
 }
 
