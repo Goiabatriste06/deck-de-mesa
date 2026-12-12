@@ -1,3 +1,19 @@
+@font-face { font-family: 'Inter'; src: url(../servidor/public/fontes/inter-400.woff2) format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Inter'; src: url(../servidor/public/fontes/inter-500.woff2) format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Inter'; src: url(../servidor/public/fontes/inter-600.woff2) format('woff2'); font-weight: 600; }
+@font-face { font-family: 'JetBrains Mono'; src: url(../servidor/public/fontes/jetbrains-mono-400.woff2) format('woff2'); font-weight: 400; }
+@font-face { font-family: 'JetBrains Mono'; src: url(../servidor/public/fontes/jetbrains-mono-500.woff2) format('woff2'); font-weight: 500; }
+@font-face { font-family: 'JetBrains Mono'; src: url(../servidor/public/fontes/jetbrains-mono-600.woff2) format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Playfair Display'; src: url(../servidor/public/fontes/playfair-display-400.woff2) format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Playfair Display'; src: url(../servidor/public/fontes/playfair-display-500.woff2) format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Playfair Display'; src: url(../servidor/public/fontes/playfair-display-600.woff2) format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Bebas Neue'; src: url(../servidor/public/fontes/bebas-neue-400.woff2) format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Geist'; src: url(../servidor/public/fontes/geist-400.woff2) format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Geist'; src: url(../servidor/public/fontes/geist-600.woff2) format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Outfit'; src: url(../servidor/public/fontes/outfit-400.woff2) format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Outfit'; src: url(../servidor/public/fontes/outfit-600.woff2) format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Space Grotesk'; src: url(../servidor/public/fontes/space-grotesk-400.woff2) format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Space Grotesk'; src: url(../servidor/public/fontes/space-grotesk-600.woff2) format('woff2'); font-weight: 600; }
 @font-face { font-family: Geist; src: url(../servidor/public/fontes/geist-400.woff2); font-weight: 400; }
 @font-face { font-family: Geist; src: url(../servidor/public/fontes/geist-500.woff2); font-weight: 500; }
 @font-face { font-family: Geist; src: url(../servidor/public/fontes/geist-600.woff2); font-weight: 600; }
@@ -43,7 +59,7 @@ textarea { resize: vertical; min-height: 64px; }
 .pontos { display: flex; }
 .pontos i { width: 14px; height: 14px; border-radius: 50%; margin-right: -4px; border: 1px solid var(--linha); }
 #mesa { position: relative; width: 100%; max-width: 640px; aspect-ratio: 2 / 1; border-radius: 14px; background: var(--fundo); border: 1px solid var(--linha); overflow: hidden; }
-.blocoEd { position: absolute; padding: 2px; border: 2px solid var(--noite); border-radius: 10px; background: var(--blocoCor); color: var(--destaque); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; cursor: grab; touch-action: none; user-select: none; box-sizing: border-box; }
+.blocoEd { position: absolute; padding: 2px; border: 2px solid var(--noite); border-radius: var(--raioBloco, 10px); background: var(--blocoCor); color: var(--destaque); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; cursor: grab; touch-action: none; user-select: none; box-sizing: border-box; }
 .blocoEd:focus-visible { outline: 2px solid var(--sinal); outline-offset: 1px; }
 .blocoEd span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 16px; }
 .esconder { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; padding: 0; border-radius: 50%; line-height: 1; font-size: 14px; background: rgba(0, 0, 0, 0.45); color: #fff; }
@@ -51,3 +67,12 @@ textarea { resize: vertical; min-height: 64px; }
 #ocultos { margin: 12px 0; }
 .fonte { display: flex; gap: 8px; align-items: center; padding: 6px 0; font-size: 13px; }
 #diagnostico summary { cursor: pointer; font-weight: 500; }
+
+#personalizar { margin-bottom: 14px; padding: 12px 14px; background: var(--bloco); border: 1px solid var(--linha); border-radius: 12px; max-width: 640px; }
+#personalizar h2 { margin: 0 0 4px; font-size: 15px; }
+.cores { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0; }
+.cores label, #personalizar .linha label { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+#personalizar .linha { margin: 8px 0; flex-wrap: wrap; }
+input[type=color] { width: 44px; height: 30px; padding: 0; border: 1px solid var(--linha); border-radius: 8px; background: none; cursor: pointer; }
+select { font: inherit; color: var(--texto); background: var(--noite); border: 1px solid var(--linha); border-radius: 8px; padding: 5px 8px; }
+#amostra { margin: 10px 0 4px; padding: 10px 12px; border-radius: 10px; background: var(--blocoCor); color: var(--textoPrev); font-size: 15px; }

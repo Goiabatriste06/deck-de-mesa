@@ -206,11 +206,81 @@ function mexer(id, mudanca) {
   return true;
 }
 
+const PERS_PADRAO = { cores: { fundo: '#101820', bloco: '#1A2632', texto: '#F2F5F7', destaque: '#FFB84D' }, fundo2: null, fonte: 'inter', raio: 100 };
+let fontesTema = [];
+
+// Mostra os controles do tema próprio e a prévia ao vivo.
+function desenharPersonalizar(e) {
+  const ativo = rascunho.tema === 'personalizado';
+  $('personalizar').hidden = !ativo;
+  const mesa = $('mesa');
+  for (const k of ['font-family', '--raioBloco', '--noite']) mesa.style.removeProperty(k);
+  if (!ativo) return;
+  const p = rascunho.personalizado;
+  const vars = window.TemaDeck.derivar(p, e.fontes);
+  mesa.style.setProperty('--fundo', vars['--fundo']);
+  mesa.style.setProperty('--blocoCor', p.cores.bloco);
+  mesa.style.setProperty('--destaque', p.cores.destaque);
+  mesa.style.setProperty('--noite', p.cores.fundo);
+  mesa.style.fontFamily = vars['--placa'];
+  mesa.style.setProperty('--raioBloco', `${10 * (p.raio / 100)}px`);
+  const am = $('amostra');
+  am.style.setProperty('--blocoCor', p.cores.bloco);
+  am.style.setProperty('--textoPrev', p.cores.texto);
+  am.style.fontFamily = vars['--placa'];
+  am.style.borderRadius = `${10 * (p.raio / 100)}px`;
+  if (!$('personalizar').contains(document.activeElement)) {
+    $('corFundo').value = p.cores.fundo.toLowerCase();
+    $('corBloco').value = p.cores.bloco.toLowerCase();
+    $('corTexto').value = p.cores.texto.toLowerCase();
+    $('corDestaque').value = p.cores.destaque.toLowerCase();
+    $('usarDegrade').checked = Boolean(p.fundo2);
+    $('corFundo2').value = (p.fundo2 ?? p.cores.bloco).toLowerCase();
+    $('raioPers').value = p.raio;
+  }
+  $('corFundo2').disabled = !p.fundo2;
+  $('raioValor').textContent = `${p.raio}%`;
+  if (!$('fontePers').options.length) {
+    $('fontePers').replaceChildren(...e.fontes.map((f) => { const o = document.createElement('option'); o.value = f.id; o.textContent = f.nome; return o; }));
+  }
+  $('fontePers').value = p.fonte;
+  const c = window.TemaDeck.avaliar(p);
+  $('contraste').textContent = c.texto < 4.5 || c.destaque < 3
+    ? 'Atenção: com essas cores o texto pode ficar difícil de ler no celular. Aumente a diferença entre texto e blocos, ou entre destaque e fundo.'
+    : 'Leitura boa: as cores têm contraste suficiente.';
+}
+
+function mudarPersonalizado(fn) {
+  rascunho.personalizado ??= structuredClone(PERS_PADRAO);
+  fn(rascunho.personalizado);
+  salvarPainel();
+  desenharPersonalizar({ fontes: fontesTema });
+  desenharPrevias();
+}
+// atualiza as bolinhas do botão "Personalizado" sem refazer o editor inteiro
+function desenharPrevias() {
+  const b = [...$('temas').children].at(-1);
+  const pts = b?.querySelectorAll('i');
+  const p = rascunho.personalizado;
+  if (pts?.length === 3 && p) { pts[0].style.background = p.cores.fundo; pts[1].style.background = p.cores.bloco; pts[2].style.background = p.cores.destaque; }
+}
+for (const [id, chave] of [['corFundo', 'fundo'], ['corBloco', 'bloco'], ['corTexto', 'texto'], ['corDestaque', 'destaque']]) {
+  $(id).addEventListener('input', () => mudarPersonalizado((p) => { p.cores[chave] = $(id).value.toUpperCase(); }));
+}
+$('usarDegrade').addEventListener('change', () => mudarPersonalizado((p) => { p.fundo2 = $('usarDegrade').checked ? $('corFundo2').value.toUpperCase() : null; }));
+$('corFundo2').addEventListener('input', () => mudarPersonalizado((p) => { if (p.fundo2) p.fundo2 = $('corFundo2').value.toUpperCase(); }));
+$('fontePers').addEventListener('change', () => mudarPersonalizado((p) => { p.fonte = $('fontePers').value; }));
+$('raioPers').addEventListener('input', () => mudarPersonalizado((p) => { p.raio = Number($('raioPers').value); }));
+$('restaurarPers').addEventListener('click', () => { rascunho.personalizado = structuredClone(PERS_PADRAO); salvarPainel(); desenharPersonalizar({ fontes: fontesTema }); desenharPrevias(); });
+
 function desenharPainel(e) {
   if (arrastando) return;
   rascunho = structuredClone(e.painel);
-  const tema = e.temas.find((t) => t.id === rascunho.tema) ?? e.temas[0];
-  $('temas').replaceChildren(...e.temas.map((t) => {
+  const pers = rascunho.personalizado ?? PERS_PADRAO;
+  const temaLista = [...e.temas, { id: 'personalizado', nome: 'Personalizado', fonte: '', cores: [pers.cores.fundo, pers.cores.bloco, pers.cores.destaque] }];
+  const tema = temaLista.find((t) => t.id === rascunho.tema) ?? temaLista[0];
+  fontesTema = e.fontes;
+  $('temas').replaceChildren(...temaLista.map((t) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.setAttribute('role', 'radio');
@@ -220,13 +290,19 @@ function desenharPainel(e) {
     pontos.className = 'pontos';
     for (const cor of t.cores) { const i = document.createElement('i'); i.style.background = cor; pontos.append(i); }
     b.append(pontos, document.createTextNode(t.nome));
-    b.addEventListener('click', () => { rascunho.tema = t.id; salvarPainel(); desenharPainel({ ...e, painel: rascunho }); });
+    b.addEventListener('click', () => {
+      rascunho.tema = t.id;
+      if (t.id === 'personalizado' && !rascunho.personalizado) rascunho.personalizado = structuredClone(PERS_PADRAO);
+      salvarPainel();
+      desenharPainel({ ...e, painel: rascunho });
+    });
     return b;
   }));
   const mesa = $('mesa');
   mesa.style.setProperty('--fundo', tema.cores[0]);
   mesa.style.setProperty('--blocoCor', tema.cores[1]);
   mesa.style.setProperty('--destaque', tema.cores[2]);
+  desenharPersonalizar(e);
   const blocos = Object.entries(rascunho.blocos).filter(([, b]) => b.on).map(([id, b]) => {
     const el = document.createElement('div');
     el.className = 'blocoEd';

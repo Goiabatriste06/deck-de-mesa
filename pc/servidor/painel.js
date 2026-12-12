@@ -21,6 +21,43 @@ export const TEMAS = [
   { id: 'claro', nome: 'Claro', fonte: 'Geist', cores: ['#F3F1EC', '#FFFFFF', '#1B1B1E'] },
 ];
 
+// Fontes que vêm junto com o app (nada é baixado da internet) e duas do próprio aparelho.
+export const FONTES = [
+  { id: 'geist', nome: 'Geist', css: "Geist, system-ui, sans-serif" },
+  { id: 'outfit', nome: 'Outfit', css: "Outfit, system-ui, sans-serif" },
+  { id: 'space-grotesk', nome: 'Space Grotesk', css: "'Space Grotesk', system-ui, sans-serif" },
+  { id: 'inter', nome: 'Inter', css: "Inter, system-ui, sans-serif" },
+  { id: 'jetbrains-mono', nome: 'JetBrains Mono', css: "'JetBrains Mono', ui-monospace, monospace" },
+  { id: 'playfair-display', nome: 'Playfair Display', css: "'Playfair Display', Georgia, serif" },
+  { id: 'bebas-neue', nome: 'Bebas Neue', css: "'Bebas Neue', Impact, sans-serif" },
+  { id: 'sistema', nome: 'Fonte do aparelho', css: 'system-ui, sans-serif' },
+  { id: 'serifa', nome: 'Serifada do aparelho', css: 'Georgia, serif' },
+];
+
+// Tema do próprio dono: quatro cores, um degradê opcional, uma fonte e o arredondamento (em % do padrão).
+export const PERSONALIZADO_PADRAO = {
+  cores: { fundo: '#101820', bloco: '#1A2632', texto: '#F2F5F7', destaque: '#FFB84D' },
+  fundo2: null,
+  fonte: 'inter',
+  raio: 100,
+};
+
+const COR = /^#[0-9a-fA-F]{6}$/;
+
+export function validarPersonalizado(p) {
+  if (!p || typeof p !== 'object' || !p.cores || typeof p.cores !== 'object') return null;
+  const cores = {};
+  for (const k of ['fundo', 'bloco', 'texto', 'destaque']) {
+    if (typeof p.cores[k] !== 'string' || !COR.test(p.cores[k])) return null;
+    cores[k] = p.cores[k].toUpperCase();
+  }
+  const fundo2 = p.fundo2 === null || p.fundo2 === undefined ? null : p.fundo2;
+  if (fundo2 !== null && (typeof fundo2 !== 'string' || !COR.test(fundo2))) return null;
+  if (!FONTES.some((f) => f.id === p.fonte)) return null;
+  if (!Number.isInteger(p.raio) || p.raio < 0 || p.raio > 200) return null;
+  return { cores, fundo2: fundo2 === null ? null : fundo2.toUpperCase(), fonte: p.fonte, raio: p.raio };
+}
+
 export const PADRAO = {
   tema: 'grafite',
   blocos: {
@@ -40,7 +77,10 @@ const inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 // Devolve o layout limpo, ou null se algo estiver fora do permitido.
 export function validarPainel(entrada) {
   if (!entrada || typeof entrada !== 'object') return null;
-  if (!TEMAS.some((t) => t.id === entrada.tema)) return null;
+  if (entrada.tema !== 'personalizado' && !TEMAS.some((t) => t.id === entrada.tema)) return null;
+  const personalizado = entrada.personalizado === undefined ? null : validarPersonalizado(entrada.personalizado);
+  if (entrada.personalizado !== undefined && !personalizado) return null;
+  if (entrada.tema === 'personalizado' && !personalizado) return null;
   const b = entrada.blocos;
   if (!b || typeof b !== 'object') return null;
   const limpo = {};
@@ -59,5 +99,5 @@ export function validarPainel(entrada) {
       if (a.x < c.x + c.w && c.x < a.x + a.w && a.y < c.y + c.h && c.y < a.y + a.h) return null;
     }
   }
-  return { tema: entrada.tema, blocos: limpo };
+  return personalizado ? { tema: entrada.tema, blocos: limpo, personalizado } : { tema: entrada.tema, blocos: limpo };
 }
