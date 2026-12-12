@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.5.0
+- Tema personalizado: quatro cores, degradê opcional, fonte (Inter, JetBrains Mono, Playfair Display, Bebas Neue e as anteriores) e arredondamento dos cantos, com prévia ao vivo no app do PC. Os quatro temas prontos continuam iguais.
+- Licença MIT.
+
 ## 1.4.2
 - Bluetooth: a bateria agora é procurada em todos os itens do aparelho no Windows (fones como o QCY passam a aparecer).
 - Espelho: se a captura sair preta, o app troca sozinho para um modo alternativo; o celular avisa quando não chega imagem.

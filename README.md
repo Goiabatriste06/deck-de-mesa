@@ -74,7 +74,8 @@ O app do PC cuida do pareamento, dos e-mails e dos atalhos:
 - **Bateria Bluetooth:** na lateral, só o desenho do aparelho (controle, fone, mouse, caixa de som ou teclado) e a porcentagem. Só aparece o que está conectado naquele momento, e fica vermelho quando chega a 20% ou menos.
 
 **Temas e painel editável**
-- Quatro temas: Grafite, Entardecer, Neon e Claro. Mudam só as cores e a fonte.
+- Quatro temas prontos: Grafite, Entardecer, Neon e Claro.
+- Tema personalizado: você escolhe as quatro cores, um degradê opcional, a fonte (nove opções) e o arredondamento dos cantos, com prévia ao vivo no app do PC.
 - Na aba **Painel** do app do PC, você arrasta os blocos (relógio, clima, e-mails, música, processador, placa de vídeo, memória e rede), puxa o canto para mudar o tamanho e esconde o que não quer ver. O celular atualiza sozinho. Pelo teclado, as setas movem, Shift com as setas muda o tamanho e Delete esconde.
 
 | Entardecer | Painel montado do seu jeito (Neon) |
@@ -196,8 +197,8 @@ Ideias, problemas e melhorias são bem-vindos. Antes de começar, leia o [CONTRI
 
 ## Licença
 
-Ainda não definida. O projeto é privado por enquanto, e a licença será escolhida antes de abrir o código.
+[MIT](LICENSE). Pode usar, copiar e modificar, mantendo o aviso de licença.
 
 ## Créditos
 
-Fontes [Geist](https://github.com/vercel/geist-font), [Outfit](https://github.com/Outfitio/Outfit-Fonts) e [Space Grotesk](https://github.com/floriankarsten/space-grotesk), todas com licença OFL. Os arquivos ficam em `pc/servidor/public/fontes/`.
+Fontes [Inter](https://github.com/rsms/inter), [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), [Playfair Display](https://github.com/clauseggers/Playfair), [Bebas Neue](https://github.com/dharmatype/Bebas-Neue), [Geist](https://github.com/vercel/geist-font), [Outfit](https://github.com/Outfitio/Outfit-Fonts) e [Space Grotesk](https://github.com/floriankarsten/space-grotesk), todas com licença OFL. Os arquivos ficam em `pc/servidor/public/fontes/`.

@@ -75,6 +75,30 @@
     <h1>Painel do celular</h1>
     <p>Arraste os blocos para mudar de lugar e puxe o canto para mudar o tamanho. O celular atualiza sozinho. Pelo teclado: setas movem, Shift e setas mudam o tamanho, Delete esconde.</p>
     <div id="temas" role="radiogroup" aria-label="Tema"></div>
+    <div id="personalizar" hidden>
+      <h2>Seu tema</h2>
+      <p class="fraco">Escolha as cores e a fonte. A prévia abaixo muda na hora e o celular acompanha.</p>
+      <div class="cores">
+        <label>Fundo <input type="color" id="corFundo"></label>
+        <label>Blocos <input type="color" id="corBloco"></label>
+        <label>Texto <input type="color" id="corTexto"></label>
+        <label>Destaque <input type="color" id="corDestaque"></label>
+      </div>
+      <div class="linha">
+        <label><input type="checkbox" id="usarDegrade"> Fundo em degradê</label>
+        <input type="color" id="corFundo2" aria-label="Segunda cor do degradê">
+      </div>
+      <div class="linha">
+        <label for="fontePers">Fonte</label>
+        <select id="fontePers"></select>
+        <label for="raioPers">Cantos</label>
+        <input type="range" id="raioPers" min="0" max="200" step="10">
+        <span id="raioValor" class="fraco"></span>
+      </div>
+      <p id="amostra" aria-hidden="true">Assim fica o texto no celular: 12:45 · 3 e-mails novos</p>
+      <p id="contraste" class="fraco" role="status"></p>
+      <div class="rodape"><button type="button" id="restaurarPers">Voltar às cores iniciais</button></div>
+    </div>
     <div id="mesa" aria-label="Pré-visualização do painel"></div>
     <div id="ocultos" class="rodape"></div>
     <div class="rodape"><button type="button" id="padraoPainel">Voltar ao padrão</button><span id="avisoPainel" class="fraco" role="status"></span></div>
@@ -111,6 +135,7 @@
     <p class="fraco">Fechar esta janela não encerra o app. Para encerrar, clique com o botão direito no ícone perto do relógio e escolha Sair.</p>
   </section>
 </main>
+<script src="../servidor/public/tema.js"></script>
 <script src="janela.js"></script>
 </body>
 </html>

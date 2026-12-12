@@ -3,13 +3,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import https from 'node:https';
+import { fileURLToPath } from 'node:url';
 import dgram from 'node:dgram';
 import { spawn } from 'node:child_process';
 import { lerBluetoothAgora } from '../servidor/bluetooth.js';
 import { lerNotificacoes } from '../servidor/emails.js';
 import { iniciarServidor } from '../servidor/server.js';
 import { pedir } from '../servidor/controle.js';
-import { validarPainel, PADRAO } from '../servidor/painel.js';
+import { validarPainel, validarPersonalizado, PADRAO, PERSONALIZADO_PADRAO, FONTES } from '../servidor/painel.js';
+import '../servidor/public/tema.js';
 
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-'));
 const porta = 4443;
@@ -94,7 +96,49 @@ assert.equal(s.definirPainel({ ...PADRAO, tema: 'entardecer' }), true);
 assert.equal(JSON.parse((await chamar('/api/status', { headers: { cookie } })).texto).painel.tema, 'entardecer');
 assert.equal(JSON.parse(fs.readFileSync(path.join(pasta, 'config.json'), 'utf8')).painel.tema, 'entardecer');
 for (const f of ['/fontes/outfit-300.woff2', '/fontes/space-grotesk-600.woff2']) assert.equal((await chamar(f)).headers['content-type'], 'font/woff2');
+
+// tema personalizado: só cores #RRGGBB, fonte da lista, cantos de 0 a 200
+const pers = (f) => { const c = structuredClone(PERSONALIZADO_PADRAO); f(c); return validarPersonalizado(c); };
+assert.ok(validarPersonalizado(PERSONALIZADO_PADRAO), 'o tema próprio padrão é válido');
+assert.equal(pers((c) => { c.cores.fundo = 'red'; }), null, 'nome de cor não vale');
+assert.equal(pers((c) => { c.cores.texto = '#FFF'; }), null, 'só 6 dígitos');
+assert.equal(pers((c) => { c.cores.bloco = 'url(http://x)'; }), null, 'nada de CSS solto');
+assert.equal(pers((c) => { c.cores.destaque = '#12345G'; }), null, 'hex inválido');
+assert.equal(pers((c) => { c.fonte = 'Comic Sans'; }), null, 'fonte fora da lista');
+assert.equal(pers((c) => { c.raio = 201; }), null, 'cantos acima do limite');
+assert.equal(pers((c) => { c.raio = 10.5; }), null, 'cantos inteiros');
+assert.equal(pers((c) => { c.fundo2 = 'x'; }), null, 'degradê inválido');
+assert.equal(pers((c) => { c.fundo2 = '#aabbcc'; }).fundo2, '#AABBCC', 'degradê normalizado');
+assert.equal(pers((c) => { c.cores.fundo = '#abcdef'; }).cores.fundo, '#ABCDEF');
+assert.equal(com((c) => { c.tema = 'personalizado'; }), null, 'tema personalizado exige as cores');
+assert.equal(com((c) => { c.personalizado = { cores: {} }; }), null, 'personalizado quebrado derruba o painel');
+assert.equal(com((c) => { c.tema = 'personalizado'; c.personalizado = structuredClone(PERSONALIZADO_PADRAO); }).tema, 'personalizado');
+assert.equal(com((c) => { c.personalizado = structuredClone(PERSONALIZADO_PADRAO); }).tema, 'grafite', 'guarda o tema próprio mesmo usando outro');
+assert.equal(s.definirPainel({ ...PADRAO, tema: 'personalizado', personalizado: { ...PERSONALIZADO_PADRAO, fonte: 'inter', raio: 60 } }), true);
+{
+  const st = JSON.parse((await chamar('/api/status', { headers: { cookie } })).texto).painel;
+  assert.equal(st.tema, 'personalizado');
+  assert.equal(st.personalizado.raio, 60);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(pasta, 'config.json'), 'utf8')).painel.personalizado.fonte, 'inter');
+}
+// as cores derivadas são sempre #RRGGBB válidas e a fonte vem da lista
+const v = globalThis.TemaDeck.derivar(PERSONALIZADO_PADRAO, FONTES);
+for (const k of ['--noite', '--bloco', '--elevado', '--linha', '--texto', '--fraco', '--sinal', '--alerta', '--aviso', '--ok']) assert.match(v[k], /^#[0-9A-F]{6}$/, k);
+assert.equal(v['--rf'], '1');
+assert.match(globalThis.TemaDeck.derivar({ ...PERSONALIZADO_PADRAO, fundo2: '#223344' }, FONTES)['--fundo'], /^linear-gradient\(165deg, #101820 0%, #223344 100%\)$/);
+assert.ok(globalThis.TemaDeck.avaliar({ ...PERSONALIZADO_PADRAO, cores: { ...PERSONALIZADO_PADRAO.cores, texto: '#1A2632' } }).texto < 1.1, 'texto igual ao bloco acusa contraste ruim');
+assert.ok(globalThis.TemaDeck.avaliar(PERSONALIZADO_PADRAO).texto > 7);
+// a lista de fontes do celular é a mesma do app do PC
+{
+  const fonteApp = fs.readFileSync(fileURLToPath(new URL('../servidor/public/app.js', import.meta.url)), 'utf8');
+  for (const f of FONTES) assert.ok(fonteApp.includes(`id: '${f.id}', css: ${JSON.stringify(f.css).replace(/^"|"$/g, '').includes("'") ? '"' + f.css + '"' : "'" + f.css + "'"}`), `fonte ${f.id} igual no celular`);
+}
+for (const f of ['inter-400', 'inter-600', 'jetbrains-mono-500', 'playfair-display-600', 'bebas-neue-400']) assert.equal((await chamar(`/fontes/${f}.woff2`)).headers['content-type'], 'font/woff2', f);
+assert.equal((await chamar('/fontes/bebas-neue-600.woff2')).status, 404, 'só existe o que está empacotado');
+assert.equal((await chamar('/tema.js')).headers['content-type'], 'text/javascript; charset=utf-8');
 s.restaurarPainel();
+assert.equal(s.painel().tema, 'grafite');
+assert.equal(s.painel().personalizado.raio, 60, 'voltar ao padrão guarda o tema próprio');
 
 // espelho de janela: só com cookie, só quando ligado, só JPEG
 assert.equal((await chamar('/api/espelho')).status, 401, 'espelho exige pareamento');
