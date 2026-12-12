@@ -78,10 +78,21 @@ function Musica {
     if (-not $s) { return $null }
     $d = Esperar ($s.TryGetMediaPropertiesAsync()) $tipoDados
     $t = $s.GetTimelineProperties()
+    $tocando = ($s.GetPlaybackInfo().PlaybackStatus.ToString() -eq 'Playing')
+    $dur = $t.EndTime.TotalSeconds
+    $pos = $t.Position.TotalSeconds
+    # o Windows guarda a posicao do momento da ultima atualizacao do player: soma o tempo que passou desde entao
+    if ($tocando) {
+      try {
+        $passou = ([DateTimeOffset]::UtcNow - $t.LastUpdatedTime).TotalSeconds
+        if ($passou -gt 0 -and $passou -lt 600) { $pos += $passou }
+      } catch {}
+    }
+    if ($dur -gt 0 -and $pos -gt $dur) { $pos = $dur }
     @{
       titulo = $d.Title; artista = $d.Artist; app = $s.SourceAppUserModelId
-      tocando = ($s.GetPlaybackInfo().PlaybackStatus.ToString() -eq 'Playing')
-      posicao = [int]$t.Position.TotalSeconds; duracao = [int]$t.EndTime.TotalSeconds
+      tocando = $tocando
+      posicao = [math]::Round([double]$pos, 2); duracao = [int]$dur
     }
   } catch { $null }
 }

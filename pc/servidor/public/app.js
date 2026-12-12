@@ -402,13 +402,42 @@ document.querySelectorAll('[data-midia]').forEach((b) => b.addEventListener('cli
   if (await enviar('/api/midia', { acao: b.dataset.midia })) atualizar();
 }));
 let mexendoVolume = 0;
-$('volume').addEventListener('input', () => { mexendoVolume = Date.now(); $('volumeTexto').textContent = $('volume').value; });
+const pintarVolume = () => $('volume').style.setProperty('--v', `${$('volume').value}%`);
+$('volume').addEventListener('input', () => { mexendoVolume = Date.now(); $('volumeTexto').textContent = $('volume').value; pintarVolume(); });
 $('volume').addEventListener('change', () => { mexendoVolume = Date.now(); enviar('/api/volume', { valor: Number($('volume').value) }); });
 
 let versaoCapa = null;
 $('capa').addEventListener('load', () => { $('capa').hidden = false; });
 $('capa').addEventListener('error', () => { $('capa').hidden = true; versaoCapa = null; });
-const minutos = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const minutos = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
+
+// A barra anda sozinha entre as leituras do PC (que chegam a cada poucos segundos), então fica fluida.
+let faixa = { chave: '', pos: 0, dur: 0, tocando: false, t0: 0 };
+function estimada() {
+  if (!faixa.dur) return 0;
+  const passou = faixa.tocando ? (performance.now() - faixa.t0) / 1000 : 0;
+  return Math.min(faixa.dur, faixa.pos + passou);
+}
+function sincronizarFaixa(m) {
+  if (!m?.duracao) { faixa = { chave: '', pos: 0, dur: 0, tocando: false, t0: performance.now() }; return; }
+  const chave = `${m.titulo}|${m.artista}|${m.duracao}`;
+  const agora = performance.now();
+  // se a nossa estimativa já está quase igual à do PC, mantém (evita tremer); se saltou (pulou a música ou avançou), pula junto
+  const perto = chave === faixa.chave && faixa.tocando === m.tocando && Math.abs(estimada() - m.posicao) < 1.2;
+  if (!perto) faixa = { chave, pos: m.posicao, dur: m.duracao, tocando: m.tocando, t0: agora };
+  else faixa.dur = m.duracao;
+}
+let ultimoSegundo = -1;
+let ultimaFracao = -1;
+function desenharFaixa() {
+  const e = estimada();
+  const f = faixa.dur ? Math.min(1, e / faixa.dur) : 0;
+  if (Math.abs(f - ultimaFracao) > 0.0004 || f === 0) { ultimaFracao = f; $('progresso').style.transform = `scaleX(${f})`; }
+  const seg = faixa.dur ? Math.floor(e) : -1;
+  if (seg !== ultimoSegundo) { ultimoSegundo = seg; $('posicao').textContent = faixa.dur ? minutos(e) : ''; }
+  requestAnimationFrame(desenharFaixa);
+}
+requestAnimationFrame(desenharFaixa);
 
 function preencherControle(d) {
   const m = d.musica;
@@ -417,16 +446,16 @@ function preencherControle(d) {
     $('capa').hidden = true;
     if (d.capa) $('capa').src = `/api/capa?v=${d.capa}`;
   }
-  $('posicao').textContent = m?.duracao ? minutos(m.posicao) : '';
-  $('duracao').textContent = m?.duracao ? minutos(m.duracao) : '';
+  sincronizarFaixa(m);
+  $('duracao').textContent = m?.duracao ? minutos(Math.floor(m.duracao)) : '';
   $('titulo').textContent = m?.titulo || 'Nada tocando';
   $('artista').textContent = m?.artista || '';
   $('fonte').textContent = /spotify/i.test(m?.app ?? '') ? 'Spotify' : '';
   $('iconeTocar').setAttribute('d', m?.tocando ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M7 4v16l13-8z');
-  $('progresso').style.width = m?.duracao ? `${Math.min(100, (100 * m.posicao) / m.duracao)}%` : '0';
   if (d.volume != null && Date.now() - mexendoVolume > 3000) {
     $('volume').value = d.volume;
     $('volumeTexto').textContent = d.volume;
+    pintarVolume();
   }
   micMudo = d.micMudo === true;
   rotular();

@@ -11,6 +11,8 @@ export function criarEspelho() {
   let ativo = false;
   let ultimo = null;
   let telas = 0;
+  let total = 0;
+  let ultimaEm = 0;
 
   const escrever = (res, quadro) => {
     if (res.writableNeedDrain) return; // celular lento: pula o quadro em vez de acumular
@@ -22,7 +24,8 @@ export function criarEspelho() {
   return {
     ativo: () => ativo,
     ultimo: () => ultimo,
-    iniciar() { ativo = true; ultimo = null; eventos.emit('estado'); },
+    info: () => ({ total, ultimaHa: ultimaEm ? Date.now() - ultimaEm : null, tamanho: ultimo ? ultimo.length : 0 }),
+    iniciar() { ativo = true; ultimo = null; total = 0; ultimaEm = 0; eventos.emit('estado'); },
     parar() { ativo = false; ultimo = null; eventos.emit('fim'); eventos.emit('estado'); },
     onEstado: (fn) => eventos.on('estado', fn),
     quadro(dados) {
@@ -30,6 +33,8 @@ export function criarEspelho() {
       // só aceita JPEG de verdade
       if (dados[0] !== 0xff || dados[1] !== 0xd8) return false;
       ultimo = dados;
+      total += 1;
+      ultimaEm = Date.now();
       eventos.emit('quadro', dados);
       return true;
     },
