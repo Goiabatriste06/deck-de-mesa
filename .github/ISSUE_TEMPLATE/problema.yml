@@ -37,4 +37,4 @@ body:
     id: ambiente
     attributes:
       label: Windows e aparelho Android
-      placeholder: Windows 11 24H2, Redmi Note 11 Pro com Android 13
+      placeholder: Windows 11 24H2, celular com Android 13
