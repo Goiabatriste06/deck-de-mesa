@@ -121,7 +121,8 @@ function irPara(nome) {
   document.querySelectorAll('[data-pagina]').forEach((b) => b.classList.toggle('atual', b.dataset.pagina === nome));
   atualizarEspelho();
 }
-// o espelho pede um quadro de cada vez, só quando a tela está aberta e o PC está transmitindo
+// O espelho tenta primeiro o vídeo contínuo (mais fluido). Se nenhuma imagem chegar em 3 segundos
+// (alguns WebViews não mostram esse tipo de vídeo), passa a pedir um quadro de cada vez.
 let ciclo = 0;
 let quadroN = 0;
 function atualizarEspelho() {
@@ -132,16 +133,27 @@ function atualizarEspelho() {
   if (ver && !ciclo) {
     const meu = (ciclo = Date.now());
     let recebeu = false;
-    const pedir = () => { if (ciclo === meu) img.src = `/api/espelho/quadro?n=${(quadroN += 1)}`; };
-    img.onload = () => { recebeu = true; $('espelhoEspera').hidden = true; setTimeout(pedir, 40); };
-    img.onerror = () => { setTimeout(pedir, 600); };
-    pedir();
+    const vivo = () => ciclo === meu;
+    const porQuadros = () => {
+      const pedir = () => { if (vivo()) img.src = `/api/espelho/quadro?n=${(quadroN += 1)}`; };
+      img.onload = () => { recebeu = true; $('espelhoEspera').hidden = true; setTimeout(pedir, 15); };
+      img.onerror = () => { setTimeout(pedir, 600); };
+      pedir();
+    };
+    img.onload = () => { recebeu = true; $('espelhoEspera').hidden = true; };
+    img.onerror = () => { if (vivo() && !recebeu) porQuadros(); };
+    img.src = '/api/espelho';
     clearTimeout(esperaEspelho);
-    esperaEspelho = setTimeout(() => { if (ciclo === meu && !recebeu) $('espelhoEspera').hidden = false; }, 4000);
+    esperaEspelho = setTimeout(() => {
+      if (!vivo() || recebeu) return;
+      porQuadros();
+      esperaEspelho = setTimeout(() => { if (vivo() && !recebeu) $('espelhoEspera').hidden = false; }, 4000);
+    }, 3000);
   }
   if (!ver && ciclo) { ciclo = 0; img.onload = null; img.onerror = null; img.removeAttribute('src'); clearTimeout(esperaEspelho); }
   if (!ver) $('espelhoEspera').hidden = true;
 }
+
 // ao sair da tela de e-mails, os novos passam a contar como vistos
 function trocar(nome) {
   if (pagina === 'emails' && nome !== 'emails') marcarVistos();

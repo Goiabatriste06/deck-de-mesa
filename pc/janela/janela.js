@@ -156,8 +156,25 @@ $('verFontes').addEventListener('click', listarFontes);
 $('diagnostico').addEventListener('toggle', () => { if ($('diagnostico').open) listarFontes(); });
 $('privacidade').addEventListener('click', () => window.deck.privacidade());
 $('testar').addEventListener('click', async () => {
+  const botao = $('testar');
+  botao.disabled = true;
+  $('situacao').textContent = 'Enviando o aviso de teste para o Windows…';
   const r = await window.deck.testarEmail();
-  $('situacao').textContent = r.ok ? 'Teste enviado. Em alguns segundos ele aparece aqui e no celular.' : `Não deu certo: ${r.erro}`;
+  if (!r.ok) { $('situacao').textContent = `Não deu certo: ${r.erro}`; botao.disabled = false; return; }
+  // espera o aviso aparecer na lista que vai para o celular
+  const marca = Date.now();
+  for (let i = 0; i < 15; i += 1) {
+    await new Promise((ok) => setTimeout(ok, 1000));
+    const e = await window.deck.estado();
+    if (e.emails.modo === 'desligado') { $('situacao').textContent = 'Os e-mails estão desligados no app. Ligue a opção acima e tente de novo.'; botao.disabled = false; return; }
+    if (e.emails.lista.some((x) => x.de === 'Deck de Mesa')) {
+      $('situacao').textContent = 'Funcionou: o aviso de teste chegou ao painel. Se ele não aparecer no celular, abra a aba Espelho e volte ao Painel.';
+      botao.disabled = false;
+      return;
+    }
+  }
+  $('situacao').textContent = `O aviso foi enviado, mas não chegou ao painel em ${Math.round((Date.now() - marca) / 1000)} segundos. Quase sempre é o Windows: confira em Configurações → Sistema → Notificações se "Windows PowerShell" e "Não perturbe" estão liberados, e veja se o aviso apareceu no canto da tela. Se apareceu e não chegou aqui, abra "Os e-mails não aparecem?" e me mande a lista.`;
+  botao.disabled = false;
 });
 // a lista de e-mails se atualiza sozinha enquanto a aba está aberta
 setInterval(() => { if (!$('emails').hidden) window.deck.estado().then((e) => mostrarEmails(e.emails)); }, 5000);

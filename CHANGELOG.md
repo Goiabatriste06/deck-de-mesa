@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.5.3
+- Música: a barra de progresso e o nome do artista voltam a aparecer no bloco do player (uma regra de tamanho escondia os dois cedo demais).
+- Espelho: tenta primeiro o vídeo contínuo, que tem menos atraso, e só usa um quadro por vez se nenhuma imagem chegar em 3 segundos.
+- E-mail de teste: o app espera o aviso chegar ao painel e diz o que fazer se ele não chegar.
+
 ## 1.5.2
 - Música: a barra de progresso anda sozinha, sem pular de segundo em segundo, e o tempo considera o que passou desde a última atualização do player.
 - Volume: nova barra fina, no estilo do Spotify.
