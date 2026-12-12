@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import https from 'node:https';
+import { fileURLToPath } from 'node:url';
 import dgram from 'node:dgram';
 import { spawn } from 'node:child_process';
 import { lerBluetoothAgora } from '../servidor/bluetooth.js';
@@ -129,7 +130,7 @@ assert.ok(globalThis.TemaDeck.avaliar({ ...PERSONALIZADO_PADRAO, cores: { ...PER
 assert.ok(globalThis.TemaDeck.avaliar(PERSONALIZADO_PADRAO).texto > 7);
 // a lista de fontes do celular é a mesma do app do PC
 {
-  const fonteApp = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), '../servidor/public/app.js'), 'utf8');
+  const fonteApp = fs.readFileSync(fileURLToPath(new URL('../servidor/public/app.js', import.meta.url)), 'utf8');
   for (const f of FONTES) assert.ok(fonteApp.includes(`id: '${f.id}', css: ${JSON.stringify(f.css).replace(/^"|"$/g, '').includes("'") ? '"' + f.css + '"' : "'" + f.css + "'"}`), `fonte ${f.id} igual no celular`);
 }
 for (const f of ['inter-400', 'inter-600', 'jetbrains-mono-500', 'playfair-display-600', 'bebas-neue-400']) assert.equal((await chamar(`/fontes/${f}.woff2`)).headers['content-type'], 'font/woff2', f);
