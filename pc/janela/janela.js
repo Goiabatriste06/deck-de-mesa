@@ -133,7 +133,14 @@ async function verBluetooth() {
     p.className = 'fonte';
     const estado = a.conectado === null ? 'estado desconhecido' : a.conectado ? 'conectado' : 'desconectado';
     p.textContent = `${a.nome} · ${a.tipo === 'le' ? 'Bluetooth LE' : 'Bluetooth clássico'} · ${estado} · ${a.bateria === null ? `não informa bateria (${a.nos} itens do Windows)` : `${a.bateria}%`}`;
-    return p;
+    if (!a.candidatos?.length) return p;
+    const det = document.createElement('div');
+    det.className = 'fraco';
+    det.style.cssText = 'white-space: pre-wrap; font-size: 11px; margin: 2px 0 8px 12px; user-select: text';
+    det.textContent = `Valores de 0 a 100 que o Windows guarda deste aparelho:\n${a.candidatos.join('\n')}`;
+    const caixa = document.createElement('div');
+    caixa.append(p, det);
+    return caixa;
   }));
 }
 $('verBt').addEventListener('click', verBluetooth);

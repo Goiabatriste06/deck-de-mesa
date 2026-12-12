@@ -114,7 +114,6 @@ function aplicarPainel(p) {
 const PAGINAS = ['painel', 'emails', 'atalhos', 'espelho'];
 let espelhoAtivo = false;
 let esperaEspelho = null;
-$('tela').addEventListener('load', () => { $('espelhoEspera').hidden = true; });
 let pagina = 'painel';
 function irPara(nome) {
   pagina = nome;
@@ -122,17 +121,25 @@ function irPara(nome) {
   document.querySelectorAll('[data-pagina]').forEach((b) => b.classList.toggle('atual', b.dataset.pagina === nome));
   atualizarEspelho();
 }
-// o vídeo só é pedido quando a tela está aberta e o PC está transmitindo
+// o espelho pede um quadro de cada vez, só quando a tela está aberta e o PC está transmitindo
+let ciclo = 0;
+let quadroN = 0;
 function atualizarEspelho() {
   const ver = pagina === 'espelho' && espelhoAtivo;
   $('espelhoVazio').hidden = ver;
   $('tela').hidden = !ver;
-  if (ver && !$('tela').getAttribute('src')) {
-    $('tela').src = '/api/espelho';
+  const img = $('tela');
+  if (ver && !ciclo) {
+    const meu = (ciclo = Date.now());
+    let recebeu = false;
+    const pedir = () => { if (ciclo === meu) img.src = `/api/espelho/quadro?n=${(quadroN += 1)}`; };
+    img.onload = () => { recebeu = true; $('espelhoEspera').hidden = true; setTimeout(pedir, 40); };
+    img.onerror = () => { setTimeout(pedir, 600); };
+    pedir();
     clearTimeout(esperaEspelho);
-    esperaEspelho = setTimeout(() => { $('espelhoEspera').hidden = !$('tela').hidden ? $('tela').naturalWidth > 0 : true; }, 4000);
+    esperaEspelho = setTimeout(() => { if (ciclo === meu && !recebeu) $('espelhoEspera').hidden = false; }, 4000);
   }
-  if (!ver && $('tela').getAttribute('src')) { $('tela').removeAttribute('src'); clearTimeout(esperaEspelho); }
+  if (!ver && ciclo) { ciclo = 0; img.onload = null; img.onerror = null; img.removeAttribute('src'); clearTimeout(esperaEspelho); }
   if (!ver) $('espelhoEspera').hidden = true;
 }
 // ao sair da tela de e-mails, os novos passam a contar como vistos

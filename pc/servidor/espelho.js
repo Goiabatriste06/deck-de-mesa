@@ -21,6 +21,7 @@ export function criarEspelho() {
 
   return {
     ativo: () => ativo,
+    ultimo: () => ultimo,
     iniciar() { ativo = true; ultimo = null; eventos.emit('estado'); },
     parar() { ativo = false; ultimo = null; eventos.emit('fim'); eventos.emit('estado'); },
     onEstado: (fn) => eventos.on('estado', fn),
