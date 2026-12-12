@@ -13,6 +13,9 @@ let saindo = false;
 let captura = null;
 let espelhoAviso = '';
 let espelhoFonte = null;
+let espelhoModo = 'video';
+let espelhoErro = '';
+let vigia = null;
 let espelhando = null; // nome da janela transmitida, só na memória
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -51,7 +54,7 @@ async function estado() {
     emails: servidor.emails(),
     emailsFontes: servidor.emailsFontes(),
     local: servidor.local(),
-    espelho: { ativo: servidor.espelho.ativo(), nome: espelhando, aviso: espelhoAviso },
+    espelho: { ativo: servidor.espelho.ativo(), nome: espelhando, aviso: espelhoAviso, modo: espelhoModo, erro: espelhoErro, ...servidor.espelho.info() },
     painel: servidor.painel(), temas: servidor.temas(), fontes: servidor.fontes(), blocos: servidor.blocos(),
   };
 }
@@ -79,15 +82,34 @@ function iniciarSondagem(id) {
     try {
       const fontes = await desktopCapturer.getSources({ types: [tela ? 'screen' : 'window'], thumbnailSize: { width: 1280, height: 720 }, fetchWindowIcons: false });
       const f = fontes.find((x) => x.id === id);
-      if (f && !f.thumbnail.isEmpty()) servidor.espelho.quadro(f.thumbnail.toJPEG(70));
-    } catch { /* tenta de novo no proximo ciclo */ }
+      if (!f) espelhoErro = 'o Windows não listou mais essa janela (ela foi fechada ou minimizada?)';
+      else if (f.thumbnail.isEmpty()) espelhoErro = 'o Windows devolveu uma imagem vazia dessa janela';
+      else if (!servidor.espelho.quadro(f.thumbnail.toJPEG(70))) espelhoErro = 'o app recusou o quadro';
+      else espelhoErro = '';
+    } catch (e) { espelhoErro = `erro ao capturar: ${String(e?.message ?? e).slice(0, 100)}`; }
     ocupado = false;
   }, tela ? 150 : 300);
 }
 
+// Troca a captura em vídeo pelo plano B (miniaturas da fonte).
+function usarModoAlternativo(motivo) {
+  if (!espelhoFonte || espelhoModo === 'alternativo') return;
+  const c = captura;
+  captura = null;
+  if (c && !c.isDestroyed()) { c.removeAllListeners('closed'); c.destroy(); }
+  espelhoModo = 'alternativo';
+  espelhoAviso = 'alternativo';
+  if (motivo) espelhoErro = '';
+  iniciarSondagem(espelhoFonte);
+  janela?.webContents.send('mudou');
+}
+
 function pararEspelho() {
   clearInterval(sondagem);
+  clearTimeout(vigia);
   sondagem = null;
+  espelhoModo = 'video';
+  espelhoErro = '';
   const c = captura;
   captura = null;
   espelhando = null;
@@ -113,7 +135,16 @@ async function iniciarEspelho(id) {
   captura.on('closed', () => { if (espelhando) pararEspelho(); janela?.webContents.send('mudou'); });
   espelhando = fonte.name;
   espelhoFonte = fonte.id;
+  espelhoModo = 'video';
+  espelhoErro = '';
   servidor.espelho.iniciar();
+  captura.webContents.on('console-message', (_e, nivel, msg) => { if (nivel >= 3) espelhoErro = `captura: ${String(msg).slice(0, 100)}`; });
+  captura.webContents.on('render-process-gone', () => { espelhoErro = 'o processo de captura travou'; usarModoAlternativo('travou'); });
+  captura.webContents.on('did-fail-load', () => { espelhoErro = 'a janela de captura não abriu'; usarModoAlternativo('falhou'); });
+  // se em 4 segundos nenhum quadro chegou (qualquer que seja o motivo), passa para o plano B sozinho
+  const sessao2 = captura;
+  clearTimeout(vigia);
+  vigia = setTimeout(() => { if (captura === sessao2 && servidor.espelho.info().total === 0) usarModoAlternativo('sem quadros'); }, 4000);
   await captura.loadFile(path.join(RAIZ, 'espelho', 'captura.html'));
 }
 
@@ -143,14 +174,7 @@ app.whenReady().then(async () => {
   ipcMain.on('espelhoAviso', (e, tipo) => {
     if (!captura || e.sender !== captura.webContents) return;
     espelhoAviso = ['preto', 'semquadros'].includes(tipo) ? tipo : '';
-    if (espelhoAviso && espelhoFonte) {
-      const id = espelhoFonte;
-      const c = captura;
-      captura = null;
-      if (c && !c.isDestroyed()) { c.removeAllListeners('closed'); c.destroy(); }
-      espelhoAviso = 'alternativo';
-      iniciarSondagem(id);
-    }
+    if (espelhoAviso) usarModoAlternativo('aviso');
     janela?.webContents.send('mudou');
   });
   ipcMain.on('espelhoFim', (e) => { if (captura && e.sender === captura.webContents) { pararEspelho(); janela?.webContents.send('mudou'); } });

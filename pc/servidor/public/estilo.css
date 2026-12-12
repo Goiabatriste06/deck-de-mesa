@@ -128,12 +128,18 @@ nav button.atual { background: var(--elevado); color: var(--texto); }
 #titulo { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .progresso { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--fraco); }
 .trilha { flex: 1; height: 3px; border-radius: 2px; overflow: hidden; background: var(--linha); }
-#progresso { width: 0; height: 100%; background: var(--texto); }
+#progresso { width: 100%; height: 100%; background: var(--texto); transform-origin: left; transform: scaleX(0); }
 .controles { display: flex; align-items: center; gap: 2px; }
 .controles button { width: 40px; flex: none; display: grid; place-items: center; padding: 0; background: transparent; }
 .controles button svg { fill: currentColor; stroke: none; }
 .controles #tocar { background: var(--texto); color: var(--noite); border-radius: 50%; height: 40px; min-height: 40px; }
-#volume { flex: 1; min-width: 0; height: 44px; margin: 0 4px 0 8px; accent-color: var(--texto); }
+#volume { --v: 50%; flex: 1; min-width: 0; height: 44px; margin: 0 4px 0 8px; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; touch-action: none; }
+#volume::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--texto) var(--v), var(--linha) var(--v)); }
+#volume::-moz-range-track { height: 4px; border-radius: 2px; background: var(--linha); }
+#volume::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--texto); }
+#volume::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--texto); border: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
+#volume::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--texto); border: 0; }
+#volume:active::-webkit-slider-thumb { transform: scale(1.25); }
 #volumeTexto { width: 24px; font-size: 12px; text-align: right; }
 
 /* carga do PC em vagas, como posições de um pátio */

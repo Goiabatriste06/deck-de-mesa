@@ -1,5 +1,10 @@
 # Mudanças
 
+## 1.5.2
+- Música: a barra de progresso anda sozinha, sem pular de segundo em segundo, e o tempo considera o que passou desde a última atualização do player.
+- Volume: nova barra fina, no estilo do Spotify.
+- Espelho: se em 4 segundos nenhum quadro chegar, o app passa sozinho para o modo alternativo, qualquer que seja o motivo. A aba Espelho do PC mostra o modo, quantos quadros foram enviados e o erro, se houver.
+
 ## 1.5.1
 - Espelho: o celular agora pede um quadro por vez, o que funciona mesmo quando o vídeo contínuo não aparece no app.
 - Bluetooth: o diagnóstico lista todos os valores de 0 a 100 que o Windows guarda do aparelho, para achar onde está a bateria do fone.

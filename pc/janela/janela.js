@@ -53,7 +53,15 @@ function mostrar(e) {
     alternativo: 'A captura normal saiu preta, então o app passou para o modo alternativo (imagem um pouco menos fluida). Se continuar preta, tente "Tela inteira".',
     semquadros: 'Ainda não chegou nenhuma imagem dessa janela. Tente outra janela ou "Tela inteira".',
   }[e.espelho.aviso] ?? '';
+  mostrarInfoEspelho(e);
   contar();
+}
+
+function mostrarInfoEspelho(e) {
+  const m = e.espelho;
+  $('infoEspelho').textContent = m.ativo
+    ? `Modo: ${m.modo === 'alternativo' ? 'alternativo' : 'vídeo'} · quadros enviados: ${m.total} · último há ${m.ultimaHa === null ? '—' : `${(m.ultimaHa / 1000).toFixed(1)} s`}${m.erro ? ` · ${m.erro}` : ''}`
+    : '';
 }
 
 function contar() {
@@ -418,3 +426,4 @@ window.deck.estado().then(mostrar);
 window.deck.atalhos().then(desenharAtalhos);
 window.deck.aoMudar(() => window.deck.estado().then(mostrar));
 setInterval(contar, 1000);
+setInterval(() => { if (!$('espelho').hidden && !$('faixaEspelho').hidden) window.deck.estado().then((e) => { mostrarInfoEspelho(e); $('faixaEspelho').hidden = !e.espelho.ativo; }); }, 1000);
