@@ -1,6 +1,8 @@
 <h1 align="center">Deck de Mesa</h1>
 
-<p align="center">Aquele celular Android parado vira o painel da sua mesa: e-mails, música, clima, uso do PC, bateria do fone e do mouse, e botões de atalho.</p>
+<p align="center">Tem um celular Android velho parado na gaveta? Ele vira o painel da sua mesa: e-mails, música, clima, uso do PC, bateria do fone e do mouse, e botões de atalho. Grátis e de código aberto.</p>
+
+<p align="center"><a href="README.en.md">English</a> · <b>Português</b></p>
 
 <p align="center">
   <a href="../../actions/workflows/build.yml"><img alt="Compilação" src="https://img.shields.io/github/actions/workflow/status/Goiabatriste06/deck-de-mesa/build.yml?branch=main&label=compila%C3%A7%C3%A3o"></a>
@@ -19,7 +21,7 @@
   <a href="#perguntas-e-problemas">Perguntas</a>
 </p>
 
-![Painel principal no celular](docs/painel.png)
+![Os quatro temas prontos e dois temas personalizados](docs/temas.gif)
 
 ## Baixar
 
@@ -28,7 +30,7 @@
 | PC com Windows | Instalador (`.exe`) | [DeckDeMesa-Setup.exe](../../releases/latest/download/DeckDeMesa-Setup.exe) |
 | Celular Android | App (`.apk`) | [DeckDeMesa.apk](../../releases/latest/download/DeckDeMesa.apk) |
 
-Todas as versões ficam em [Releases](../../releases), junto com o `SHA256SUMS.txt`. Por enquanto o repositório é privado, então você precisa estar logado no GitHub para baixar.
+Todas as versões ficam em [Releases](../../releases), junto com o `SHA256SUMS.txt`.
 
 Quer conferir se o arquivo veio inteiro? No PowerShell:
 
@@ -49,6 +51,8 @@ O resultado tem que ser igual ao da linha do `.exe` no `SHA256SUMS.txt`.
 Pronto, o painel já aparece no celular. Os detalhes estão em [Instalar](#instalar).
 
 ## Como ele é
+
+![Painel principal no celular](docs/painel.png)
 
 O projeto nasceu de uma ideia simples: aproveitar um celular parado como segundo painel, sem pagar por um stream deck e sem abrir mão de um monitor.
 
@@ -184,6 +188,34 @@ Dá para abrir o servidor num navegador (`https://IP-DO-PC:3443`) e testar o pai
 | O `.apk` novo foi recusado | Desinstale o app antigo e instale de novo. |
 
 Não resolveu? [Abra uma issue](../../issues/new/choose). Falha de segurança tem outro caminho, no [SECURITY.md](SECURITY.md). O histórico de mudanças está no [CHANGELOG.md](CHANGELOG.md).
+
+## Estado do projeto
+
+O Deck de Mesa é um projeto pessoal que está em evolução. Seja realista com a expectativa:
+
+| Recurso | Situação |
+|---|---|
+| Pareamento, atalhos, música, volume, clima, uso do PC | Funciona e é testado a cada versão |
+| Temas e painel editável | Funciona |
+| E-mails do Outlook | Depende do que o Windows mostra de notificação; há um diagnóstico no app para ajudar |
+| Bateria Bluetooth | Depende de o aparelho informar a bateria ao Windows; nem todo fone informa |
+| Espelho de janela | Experimental: algumas janelas saem pretas, e a "Tela inteira" é o plano B |
+
+Achou um problema? [Abra uma issue](../../issues/new/choose), contando o que aparece no diagnóstico do app. Isso ajuda muito.
+
+## Roadmap
+
+Nada disso está pronto, é só a direção:
+
+- [x] Temas prontos e tema personalizado (cores, fonte e cantos)
+- [x] Painel com blocos que você move e redimensiona
+- [ ] API organizada por módulos e versionada
+- [ ] Layout por aparelho e perfis (trabalho, jogos, descanso)
+- [ ] Módulos novos (calendário, Pomodoro, monitor de internet)
+- [ ] Versão com ESP32 e tela touch, que funciona também sem o PC ligado
+- [ ] Atualização automática
+
+Tem ideia ou quer ajudar? Abra uma [ideia](../../issues/new/choose) ou leia o [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Limitações
 
