@@ -6,7 +6,7 @@ import https from 'node:https';
 import { fileURLToPath } from 'node:url';
 import dgram from 'node:dgram';
 import { spawn } from 'node:child_process';
-import { lerBluetoothAgora } from '../servidor/bluetooth.js';
+import { lerBluetoothAgora, diagnosticarBluetooth } from '../servidor/bluetooth.js';
 import { lerNotificacoes } from '../servidor/emails.js';
 import { iniciarServidor } from '../servidor/server.js';
 import { pedir } from '../servidor/controle.js';
@@ -142,10 +142,20 @@ assert.equal(s.painel().personalizado.raio, 60, 'voltar ao padrão guarda o tema
 
 // espelho de janela: só com cookie, só quando ligado, só JPEG
 assert.equal((await chamar('/api/espelho')).status, 401, 'espelho exige pareamento');
+assert.equal((await chamar('/api/espelho/quadro')).status, 401, 'quadro exige pareamento');
+assert.equal((await chamar('/api/espelho/quadro', { headers: { cookie } })).status, 404, 'quadro desligado');
 assert.equal((await chamar('/api/espelho', { headers: { cookie } })).status, 404, 'desligado não transmite');
 s.espelho.iniciar();
 assert.equal(s.espelho.quadro(Buffer.from('não é imagem')), false, 'só JPEG entra');
+assert.equal((await chamar('/api/espelho/quadro', { headers: { cookie } })).status, 204, 'ligado e sem quadro ainda');
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+s.espelho.quadro(jpeg);
+{
+  const r = await chamar('/api/espelho/quadro', { headers: { cookie } });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers['content-type'], 'image/jpeg');
+  assert.equal(r.headers['cache-control'], 'no-store');
+}
 const trecho = await new Promise((ok, falha) => {
   const req = https.request({ host: '127.0.0.1', port: porta, path: '/api/espelho', rejectUnauthorized: false, headers: { host: `localhost:${porta}`, cookie } }, (res) => {
     assert.match(res.headers['content-type'], /multipart\/x-mixed-replace/);
@@ -188,6 +198,9 @@ if (process.platform === 'win32') {
   const bt = await lerBluetoothAgora();
   assert.ok(Array.isArray(bt), 'bluetooth.ps1 não devolveu uma lista');
   console.log('bluetooth no Windows:', JSON.stringify(bt));
+  const diag = await diagnosticarBluetooth();
+  assert.ok(Array.isArray(diag), 'bluetooth-diag.ps1 não devolveu uma lista');
+  console.log('diagnóstico bluetooth no Windows:', JSON.stringify(diag));
 
   // o leitor do Outlook clássico precisa rodar mesmo sem Outlook instalado
   const script = fs.readFileSync(new URL('../servidor/outlook.ps1', import.meta.url), 'utf8');

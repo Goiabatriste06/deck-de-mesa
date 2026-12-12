@@ -67,6 +67,7 @@ export const diagnosticarBluetooth = () => new Promise((ok) => {
         bateria: Number.isInteger(x.bateria) ? x.bateria : null,
         origem: typeof x.origem === 'string' ? x.origem.slice(0, 60) : null,
         nos: Number.isInteger(x.nos) ? x.nos : 0,
+        candidatos: [x.candidatos].flat().filter((c) => typeof c === 'string').map((c) => c.slice(0, 110)).slice(0, 14),
       })));
     } catch { ok(null); }
   });

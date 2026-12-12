@@ -184,6 +184,14 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     }
     if (req.method === 'POST' && rota === '/api/parear') return parear(req, res);
     if (req.method === 'POST' && ['/api/atalho', '/api/midia', '/api/volume', '/api/outlook'].includes(rota)) return comando(req, res, rota);
+    // um quadro por vez: funciona em qualquer WebView, mesmo onde o vídeo contínuo não aparece
+    if (req.method === 'GET' && rota === '/api/espelho/quadro') {
+      if (!autorizado(req)) return responder(res, 401, { erro: 'Não pareado.' });
+      const q = espelho.ativo() ? espelho.ultimo() : null;
+      if (!q) { res.writeHead(espelho.ativo() ? 204 : 404, { ...cabecalhos, 'Cache-Control': 'no-store' }); return res.end(); }
+      res.writeHead(200, { ...cabecalhos, 'Content-Type': 'image/jpeg', 'Content-Length': q.length, 'Cache-Control': 'no-store' });
+      return res.end(q);
+    }
     if (req.method === 'GET' && rota === '/api/espelho') {
       if (!autorizado(req)) return responder(res, 401, { erro: 'Não pareado.' });
       return espelho.assistir(req, res, cabecalhos);

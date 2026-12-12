@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.5.1
+- Espelho: o celular agora pede um quadro por vez, o que funciona mesmo quando o vídeo contínuo não aparece no app.
+- Bluetooth: o diagnóstico lista todos os valores de 0 a 100 que o Windows guarda do aparelho, para achar onde está a bateria do fone.
+
 ## 1.5.0
 - Tema personalizado: quatro cores, degradê opcional, fonte (Inter, JetBrains Mono, Playfair Display, Bebas Neue e as anteriores) e arredondamento dos cantos, com prévia ao vivo no app do PC. Os quatro temas prontos continuam iguais.
 - Licença MIT.
