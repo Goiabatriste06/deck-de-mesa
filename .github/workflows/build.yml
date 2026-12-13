@@ -20,6 +20,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Conferir dependências (vulnerabilidades conhecidas)
+        run: npm audit --omit=dev --audit-level=high
       - run: npm test
       - run: npm run dist
       - name: Conferir o app empacotado
@@ -60,9 +62,38 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: chave-apk-v1
-      - run: gradle assembleDebug --no-daemon
+      # Com a chave própria nos secrets, o APK sai assinado por ela (release). Sem ela, usa a chave de testes.
+      - name: Preparar chave de assinatura
+        id: chave
+        env:
+          CHAVE_B64: ${{ secrets.DECK_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$CHAVE_B64" ]; then
+            echo "$CHAVE_B64" | base64 -d > "$RUNNER_TEMP/deck.jks"
+            echo "usar=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "usar=0" >> "$GITHUB_OUTPUT"
+            echo "Sem chave própria: assinando com a chave de testes."
+          fi
+      - name: Compilar com a chave própria
+        if: steps.chave.outputs.usar == '1'
+        env:
+          DECK_KEYSTORE: ${{ runner.temp }}/deck.jks
+          DECK_KEYSTORE_SENHA: ${{ secrets.DECK_KEYSTORE_SENHA }}
+          DECK_KEY_ALIAS: ${{ secrets.DECK_KEY_ALIAS }}
+          DECK_KEY_SENHA: ${{ secrets.DECK_KEY_SENHA }}
+        run: gradle assembleRelease --no-daemon
         working-directory: android
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk DeckDeMesa.apk
+      - name: Compilar com a chave de testes
+        if: steps.chave.outputs.usar != '1'
+        run: gradle assembleDebug --no-daemon
+        working-directory: android
+      - run: |
+          if [ "${{ steps.chave.outputs.usar }}" = "1" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk DeckDeMesa.apk
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk DeckDeMesa.apk
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: DeckDeMesa-Android

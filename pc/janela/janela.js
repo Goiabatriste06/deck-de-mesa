@@ -22,6 +22,81 @@ function mostrarEmails(m) {
   }));
 }
 
+
+const NOME_ESCOPO = { ler: 'ver o painel', midia: 'controlar música e volume', atalhos: 'usar atalhos', espelho: 'ver a tela do PC' };
+const NOME_EVENTO = {
+  pareamento_codigo: 'Código de pareamento gerado', pareamento_pedido: 'Aparelho pediu para parear', pareamento_aprovado: 'Aparelho aprovado',
+  pareamento_recusado: 'Aparelho recusado', pareamento_expirou: 'Pedido de pareamento expirou', pareamento_falha: 'Código de pareamento errado',
+  pareamento_substituido: 'Pedido antigo substituído', auth_falha: 'Chave de acesso inválida', token_velho: 'Aparelho revogado ou vencido tentou entrar',
+  escopo_negado: 'Ação sem permissão', limite: 'Pedidos demais (limitado)', ip_bloqueado: 'Origem bloqueada por tentativas demais',
+  acao: 'Ação executada', pedido_invalido: 'Pedido inválido', revogar: 'Aparelho desconectado', revogar_todos: 'Todos desconectados',
+  ws_aberto: 'Conexão em tempo real aberta', ws_recusado: 'Conexão em tempo real recusada', ws_invalido: 'Mensagem inválida na conexão',
+  espelho_ligado: 'Espelho ligado', espelho_desligado: 'Espelho desligado',
+};
+const celula = (tr, texto) => { const td = document.createElement('td'); td.textContent = texto; tr.append(td); return td; };
+
+function desenharAparelhos(e) {
+  const linhas = e.aparelhos.length ? e.aparelhos : [null];
+  $('lista').replaceChildren(...linhas.map((a) => {
+    const tr = document.createElement('tr');
+    if (!a) { celula(tr, 'Nenhum aparelho pareado'); return tr; }
+    celula(tr, `${a.nome} (${a.ip ?? '?'})`);
+    celula(tr, a.escopos.map((x) => NOME_ESCOPO[x] ?? x).join(', ') || 'nada');
+    celula(tr, a.ultimoUso ? new Date(a.ultimoUso).toLocaleString('pt-BR') : `pareou em ${new Date(a.desde).toLocaleString('pt-BR')}`);
+    const td = document.createElement('td');
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Desconectar';
+    b.addEventListener('click', () => { if (confirm(`Desconectar "${a.nome}"?`)) window.deck.revogarAparelho(a.id).then(mostrar); });
+    td.append(b); tr.append(td);
+    return tr;
+  }));
+  const seg = e.seguranca;
+  $('resumoSeg').textContent = `${seg.aparelhos} aparelho(s) pareado(s), ${seg.conectados} conectado(s) em tempo real` + (seg.bloqueados.length ? `, ${seg.bloqueados.length} origem(ns) bloqueada(s) por tentativas demais.` : '.');
+  $('atividade').replaceChildren(...(e.atividade.length ? e.atividade : [null]).map((l) => {
+    const tr = document.createElement('tr');
+    if (!l) { celula(tr, 'Nada ainda'); return tr; }
+    celula(tr, new Date(l.ts).toLocaleString('pt-BR'));
+    celula(tr, (NOME_EVENTO[l.evento] ?? l.evento) + (l.detalhe ? `: ${l.detalhe}` : ''));
+    celula(tr, l.ip ?? '');
+    return tr;
+  }));
+  if (document.activeElement !== $('listaBackup')) {
+    $('listaBackup').replaceChildren(...e.backups.map((b) => { const o = document.createElement('option'); o.value = b.nome; o.textContent = b.nome.replace(/^deck-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2}).*/, '$3/$2/$1 $4:$5:$6'); return o; }));
+  }
+}
+
+let pedidoMostrado = null;
+function desenharPedido(e) {
+  const p = e.pendente;
+  $('pedido').hidden = !p;
+  if (!p) { pedidoMostrado = null; return; }
+  $('pedidoTitulo').textContent = `Aceitar o aparelho "${p.nome}"?`;
+  $('pedidoInfo').textContent = `Pediu para parear a partir de ${p.ip}. Só aceite se foi você agora. Resta ${p.segundos} s.`;
+  if (pedidoMostrado !== p.id) {
+    pedidoMostrado = p.id;
+    $('pedidoEscopos').replaceChildren(...p.escopos.map((x) => {
+      const l = document.createElement('label');
+      const c = document.createElement('input');
+      c.type = 'checkbox'; c.value = x; c.checked = p.padrao.includes(x);
+      l.append(c, ` ${NOME_ESCOPO[x] ?? x}${x === 'espelho' ? ' (mostra tudo da janela escolhida)' : ''}`);
+      return l;
+    }));
+  }
+}
+const escoposMarcados = () => [...$('pedidoEscopos').querySelectorAll('input:checked')].map((c) => c.value);
+$('pedidoAceitar').addEventListener('click', () => window.deck.aprovar(atual.pendente.id, escoposMarcados()).then(mostrar));
+$('pedidoRecusar').addEventListener('click', () => window.deck.recusar(atual.pendente.id).then(mostrar));
+$('fazerBackup').addEventListener('click', () => window.deck.backupFazer().then((e) => { mostrar(e); $('msgBackup').textContent = 'Cópia feita.'; }));
+$('restaurarBackup').addEventListener('click', async () => {
+  const nome = $('listaBackup').value;
+  if (!nome || !confirm('Voltar para esta cópia? Aparelhos e registro de agora serão substituídos e os celulares talvez precisem parear de novo.')) return;
+  const r = await window.deck.backupRestaurar(nome);
+  mostrar(r.estado);
+  $('msgBackup').textContent = r.ok ? 'Cópia restaurada.' : 'Não consegui restaurar essa cópia.';
+});
+// o tempo do pedido e a atividade se atualizam sozinhos
+setInterval(() => { if (atual?.pendente || !$('aparelhos').hidden) window.deck.estado().then(mostrar); }, 3000);
+
 function mostrar(e) {
   atual = e;
   marcadas = e.emailsFontes ?? [];
@@ -35,15 +110,9 @@ function mostrar(e) {
     : 'Este PC não está em uma rede local.';
   $('autostart').checked = e.autostart;
   $('cidade').textContent = e.local.nome;
-  $('lista').replaceChildren(...(e.aparelhos.length ? e.aparelhos : [null]).map((a) => {
-    const tr = document.createElement('tr');
-    for (const texto of a ? [a.ip, new Date(a.desde).toLocaleString('pt-BR')] : ['Nenhum aparelho pareado', '']) {
-      const td = document.createElement('td');
-      td.textContent = texto;
-      tr.append(td);
-    }
-    return tr;
-  }));
+  desenharAparelhos(e);
+  desenharPedido(e);
+  $('avisoAdmin').hidden = !e.admin;
   mostrarEmails(e.emails);
   desenharPainel(e);
   $('faixaEspelho').hidden = !e.espelho.ativo;

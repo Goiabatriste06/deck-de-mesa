@@ -142,8 +142,20 @@ export function salvarAtalhos(edicoes) {
 
 const TIPOS = ['tecla', 'abrir', 'mic', 'pausar', 'bloquear', 'bug'];
 
+const texto = (v, max) => typeof v === 'string' && v.length > 0 && v.length <= max && !/[\u0000-\u001f\u007f]/.test(v);
+
+// Só passa o que tem formato esperado: o helper do PowerShell nunca recebe lixo vindo de um arquivo editado.
+export function passoValido(p) {
+  if (!p || typeof p !== 'object' || !TIPOS.includes(p.tipo)) return false;
+  if (p.teclas !== undefined && !(Array.isArray(p.teclas) && p.teclas.length > 0 && p.teclas.length <= 6 && p.teclas.every((t) => texto(t, 20)))) return false;
+  if (p.alvo !== undefined && !texto(p.alvo, 500)) return false;
+  if (p.args !== undefined && !(Array.isArray(p.args) && p.args.length <= 10 && p.args.every((a) => texto(a, 500)))) return false;
+  if (p.mudo !== undefined && typeof p.mudo !== 'boolean') return false;
+  return true;
+}
+
 async function passo(p) {
-  if (!TIPOS.includes(p.tipo)) return { ok: false, erro: `Tipo desconhecido: ${p.tipo}` };
+  if (!passoValido(p)) return { ok: false, erro: 'Passo inválido.' };
   return pedir({ c: p.tipo, teclas: p.teclas, alvo: p.alvo, args: p.args, mudo: p.mudo });
 }
 
