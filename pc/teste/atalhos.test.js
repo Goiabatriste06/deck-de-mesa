@@ -39,7 +39,7 @@ assert.equal(criarAtalho({ nome: 'A'.repeat(25), modo: 'abrir', valor: 'x' }).ok
 assert.equal(criarAtalho({ nome: 'Estranho', modo: 'apagar-tudo', valor: 'x' }).ok, false);
 const site = criarAtalho({ nome: 'Meu site', modo: 'abrir', valor: 'https://exemplo.com' });
 const resp = criarAtalho({ nome: 'Resposta', modo: 'texto', valor: 'Olá!\nTudo bem?' });
-const seq = criarAtalho({ nome: 'Rotina', modo: 'sequencia', valor: 'esperar 1\npausar' });
+const seq = criarAtalho({ nome: 'Rotina', modo: 'sequencia', valor: 'esperar 0,6\nesperar 0,4' });
 assert.ok(site.ok && resp.ok && seq.ok);
 assert.equal(criarAtalho({ nome: 'Ruim', modo: 'sequencia', valor: 'esperar 1\nvirar-pirata' }).ok, false);
 assert.equal(lerAtalhos().length, inicial + 3);
