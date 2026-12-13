@@ -1,5 +1,12 @@
 # Mudanças
 
+## 1.7.0
+- Atalhos em sequência: passos com espera entre eles (ex.: abrir o Teams, esperar 2 segundos, abrir o e-mail). A sequência roda no PC e o celular não fica esperando.
+- Texto pronto: um botão que cola uma resposta ou assinatura onde o cursor estiver (copia o texto e aperta Ctrl+V).
+- Pastas de botões e mais de 12 botões: os novos aparecem em "Meus botões", com rolagem; botões dentro de pasta abrem com "Voltar".
+- No app do PC, aba Atalhos: criar e apagar seus próprios botões (abrir, texto pronto, sequência, pasta). Os botões que já vêm com o app não podem ser apagados.
+- Segurança: passos e textos são validados (tipos conhecidos, limites de tamanho, até 20 passos e 60 s de espera); um atalho adulterado no arquivo não executa.
+
 ## 1.6.0
 Segurança reforçada (detalhes em docs/SEGURANCA.md).
 - Pareamento: depois do código, o PC pergunta "Aceitar o aparelho X?" e deixa escolher o que ele pode fazer. Sem aceitar, não entra.

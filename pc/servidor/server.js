@@ -349,7 +349,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
       if (rota === '/api/atalhos') {
         if (!exigir(req, res, 'atalhos')) return;
         // o celular recebe só o necessário para desenhar o botão
-        return responder(res, 200, lerAtalhos().map(({ id, nome, tipo, minutos, confirmar }) => ({ id, nome, tipo, minutos, confirmar })));
+        return responder(res, 200, lerAtalhos().map(({ id, nome, tipo, minutos, confirmar, itens, meu, passos }) => ({ id, nome, tipo, minutos, confirmar, itens, meu, seq: Array.isArray(passos) })));
       }
       if (rota === '/api/capa') {
         if (!exigir(req, res, 'ler')) return;

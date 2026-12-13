@@ -165,12 +165,51 @@ function desenharAtalhos(lista) {
     } else {
       const s = document.createElement('div');
       s.className = 'fraco';
-      s.textContent = 'Função fixa';
+      s.textContent = a.tipo === 'pasta' ? `Pasta com ${a.itens.length} botão(ões)` : a.tipo === 'texto' ? 'Texto pronto' : a.meu && a.passos ? `Sequência de ${a.passos.length} passo(s)` : 'Função fixa';
       linha.append(s);
+    }
+    if (a.meu) {
+      const x = document.createElement('button');
+      x.type = 'button'; x.textContent = 'Apagar';
+      x.addEventListener('click', () => { if (confirm(`Apagar o botão "${a.nome}"?`)) window.deck.apagarAtalho(a.id).then((l) => { desenharAtalhos(l); desenharItensPasta(l); }); });
+      linha.append(x);
     }
     return linha;
   }));
 }
+
+const AJUDA_MODO = {
+  abrir: ['Endereço ou programa', 'Exemplo: https://exemplo.com ou notepad.exe'],
+  texto: ['Escreva o texto que será colado', 'O botão copia o texto e aperta Ctrl+V. O que estava copiado antes é substituído.'],
+  sequencia: ['abrir https://exemplo.com\nesperar 2\ntecla ctrl+shift+s', 'Um passo por linha: abrir, esperar (segundos, até 10), tecla (ex.: ctrl+c), texto, mic mudo / mic ativo / mic alternar, pausar, bloquear. No máximo 20 passos e 60 s de espera no total.'],
+  pasta: ['', 'Marque os botões que ficarão dentro da pasta (até 11).'],
+};
+function desenharItensPasta(lista) {
+  $('novoItens').replaceChildren(...lista.filter((a) => a.tipo !== 'pasta').map((a) => {
+    const l = document.createElement('label');
+    const c = document.createElement('input');
+    c.type = 'checkbox'; c.value = a.id;
+    l.append(c, ` ${a.nome}`);
+    return l;
+  }));
+}
+function ajustarModo() {
+  const m = $('novoModo').value;
+  $('novoValor').hidden = m === 'pasta';
+  $('novoItens').hidden = m !== 'pasta';
+  $('novoValor').placeholder = AJUDA_MODO[m][0];
+  $('novoAjuda').textContent = AJUDA_MODO[m][1];
+}
+$('novoModo').addEventListener('change', ajustarModo);
+ajustarModo();
+$('novoCriar').addEventListener('click', async () => {
+  const r = await window.deck.criarAtalho({
+    nome: $('novoNome').value, modo: $('novoModo').value, valor: $('novoValor').value,
+    itens: [...$('novoItens').querySelectorAll('input:checked')].map((c) => c.value),
+  });
+  $('novoMsg').textContent = r.ok ? 'Botão criado. Reabra o app no celular para ver.' : r.erro;
+  if (r.ok) { $('novoNome').value = ''; $('novoValor').value = ''; desenharAtalhos(r.lista); desenharItensPasta(r.lista); }
+});
 
 document.querySelectorAll('[data-aba]').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('[data-aba]').forEach((x) => x.classList.toggle('atual', x === b));
@@ -509,7 +548,7 @@ $('pararEspelho').addEventListener('click', () => window.deck.espelhoParar().the
 document.querySelector('[data-aba=espelho]').addEventListener('click', listarJanelas);
 
 window.deck.estado().then(mostrar);
-window.deck.atalhos().then(desenharAtalhos);
+window.deck.atalhos().then((l) => { desenharAtalhos(l); desenharItensPasta(l); });
 window.deck.aoMudar(() => window.deck.estado().then(mostrar));
 setInterval(contar, 1000);
 setInterval(() => { if (!$('espelho').hidden && !$('faixaEspelho').hidden) window.deck.estado().then((e) => { mostrarInfoEspelho(e); $('faixaEspelho').hidden = !e.espelho.ativo; }); }, 1000);
