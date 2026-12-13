@@ -176,6 +176,7 @@ while ($null -ne ($linha = [Console]::In.ReadLine())) {
       'abrir' {
         if ($p.args) { Start-Process -FilePath $p.alvo -ArgumentList @($p.args) } else { Start-Process -FilePath $p.alvo }
       }
+      'copiar' { Set-Clipboard -Value ([string]$p.texto) }
       'bloquear' { [void][Deck]::LockWorkStation() }
       'bug' { NovoBug }
       'outlook' { AbrirOutlook }

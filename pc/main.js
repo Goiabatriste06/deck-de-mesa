@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import { ehAdministrador } from './servidor/seguranca.js';
 import { iniciarServidor, listarIps } from './servidor/server.js';
-import { lerAtalhos, salvarAtalhos } from './servidor/controle.js';
+import { lerAtalhos, salvarAtalhos, criarAtalho, apagarAtalho } from './servidor/controle.js';
 
 const RAIZ = path.dirname(fileURLToPath(import.meta.url));
 let janela = null;
@@ -208,6 +208,8 @@ app.whenReady().then(async () => {
   handle('backupFazer', () => { servidor.backupFazer(); return estado(); });
   handle('backupRestaurar', async (_e, nome) => { const ok = servidor.backupRestaurar(String(nome)); return { ok, estado: await estado() }; });
   handle('atalhos', () => lerAtalhos());
+  handle('criarAtalho', (_e, def) => ({ ...criarAtalho(def && typeof def === 'object' ? def : {}), lista: lerAtalhos() }));
+  handle('apagarAtalho', (_e, id) => { apagarAtalho(String(id)); return lerAtalhos(); });
   handle('salvarAtalhos', (_e, lista) => { if (Array.isArray(lista)) salvarAtalhos(lista); return lerAtalhos(); });
   handle('bluetoothDiagnostico', () => servidor.bluetoothDiagnostico());
   handle('emailsDiagnostico', () => servidor.emailsDiagnostico());

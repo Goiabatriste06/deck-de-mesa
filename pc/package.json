@@ -1,7 +1,7 @@
 {
   "name": "deck-de-mesa",
   "productName": "Deck de Mesa",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "license": "MIT",
   "description": "Painel e atalhos no celular, conectado ao PC por Wi-Fi",
   "author": "Goiabatriste06",
@@ -10,7 +10,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node teste/bluetooth.test.js && node teste/emails.test.js && node teste/servidor.test.js && node teste/seguranca.test.js",
+    "test": "node teste/bluetooth.test.js && node teste/emails.test.js && node teste/servidor.test.js && node teste/seguranca.test.js && node teste/atalhos.test.js",
     "dist": "electron-builder --win --publish never"
   },
   "build": {

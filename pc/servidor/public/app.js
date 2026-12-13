@@ -379,6 +379,11 @@ function guardarFoco(v) {
   try { localStorage.setItem('fimFoco', String(v)); } catch {}
 }
 let botoes = [];
+let pastaAberta = null;
+const ICONE_PASTA = 'M3 6h7l2 2h9v11H3z';
+const ICONE_LINK = 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1';
+const ICONE_TEXTO = 'M4 6h16M4 12h16M4 18h10';
+const ICONE_SEQ = 'M5 5h14M5 12h14M5 19h14M9 3v4M15 10v4M9 17v4';
 const GRUPOS = [
   ['Capturar', '', ['print', 'gravar', 'bug', 'anonima']],
   ['Reunião', '', ['reuniao', 'mic', 'audio', 'teams']],
@@ -403,6 +408,42 @@ function rotular() {
   }
 }
 
+// cada coluna comporta 4 botões; o que passar vai para a coluna seguinte
+function blocosDe(nome, botoesDoBloco) {
+  const blocos = [];
+  for (let i = 0; i < Math.max(1, botoesDoBloco.length); i += 4) {
+    const grupo = document.createElement('section');
+    grupo.className = 'grupo';
+    const titulo = document.createElement('h2');
+    titulo.textContent = i === 0 ? nome : `${nome} (cont.)`;
+    grupo.append(titulo, ...botoesDoBloco.slice(i, i + 4));
+    blocos.push(grupo);
+  }
+  return blocos;
+}
+
+function desenharAtalhos() {
+  const porId = (id) => botoes.find((x) => x.a.id === id);
+  const pasta = pastaAberta && porId(pastaAberta)?.a;
+  if (pasta) {
+    const voltar = document.createElement('button');
+    voltar.type = 'button';
+    voltar.textContent = '← Voltar';
+    voltar.addEventListener('click', () => { pastaAberta = null; desenharAtalhos(); });
+    const filhos = pasta.itens.flatMap((id) => (porId(id) ? [porId(id).b] : []));
+    $('atalhos').replaceChildren(...blocosDe(pasta.nome, [voltar, ...filhos]));
+    return rotular();
+  }
+  pastaAberta = null;
+  const dentro = new Set(botoes.flatMap((x) => x.a.itens ?? []));
+  const nosGrupos = new Set(GRUPOS.flatMap((g) => g[2]));
+  const outros = botoes.filter((x) => !nosGrupos.has(x.a.id) && !dentro.has(x.a.id)).map((x) => x.a.id);
+  const fixos = GRUPOS.map(([nome, , ids]) => blocosDe(nome, ids.flatMap((id) => (porId(id) ? [porId(id).b] : []))));
+  const meus = outros.length ? [blocosDe('Meus botões', outros.map((id) => porId(id).b))] : [];
+  $('atalhos').replaceChildren(...[...fixos, ...meus].flat());
+  rotular();
+}
+
 async function carregarAtalhos() {
   let lista;
   try {
@@ -410,13 +451,13 @@ async function carregarAtalhos() {
     if (!r.ok) return;
     lista = await r.json();
   } catch { return; }
-  botoes = lista.slice(0, 12).map((a) => {
+  botoes = lista.slice(0, 60).map((a) => {
     const b = document.createElement('button');
     b.type = 'button';
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
     const traco = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    traco.setAttribute('d', ICONES[a.id] ?? ICONES.foco);
+    traco.setAttribute('d', ICONES[a.id] ?? (a.tipo === 'pasta' ? ICONE_PASTA : a.tipo === 'texto' ? ICONE_TEXTO : a.seq ? ICONE_SEQ : a.tipo === 'abrir' ? ICONE_LINK : ICONES.foco));
     svg.append(traco);
     const texto = document.createElement('span');
     texto.textContent = a.nome;
@@ -427,6 +468,7 @@ async function carregarAtalhos() {
         guardarFoco(fimFoco ? 0 : Date.now() + (a.minutos ?? 25) * 60000);
         return rotular();
       }
+      if (a.tipo === 'pasta') { pastaAberta = a.id; return desenharAtalhos(); }
       if (a.confirmar && Date.now() - armado > 3000) {
         armado = Date.now();
         b.classList.add('alerta');
@@ -440,15 +482,7 @@ async function carregarAtalhos() {
     });
     return { a, b, texto };
   });
-  $('atalhos').replaceChildren(...GRUPOS.map(([nome, cor, ids]) => {
-    const grupo = document.createElement('section');
-    grupo.className = 'grupo';
-    grupo.style.setProperty('--cor', cor);
-    const titulo = document.createElement('h2');
-    titulo.textContent = nome;
-    grupo.append(titulo, ...ids.flatMap((id) => botoes.filter((x) => x.a.id === id).map((x) => x.b)));
-    return grupo;
-  }));
+  desenharAtalhos();
   rotular();
 }
 

@@ -84,6 +84,20 @@
     <p>Mude nomes e o que cada botão abre. Em "Começar o dia", coloque um endereço por linha.</p>
     <div id="editor"></div>
     <div class="rodape"><button type="button" id="salvar" class="principal">Salvar</button><span id="salvo" class="fraco"></span></div>
+    <h2>Criar botão</h2>
+    <div class="cartao" id="novo">
+      <input type="text" id="novoNome" maxlength="24" placeholder="Nome do botão" aria-label="Nome do botão novo">
+      <select id="novoModo" aria-label="Tipo do botão">
+        <option value="abrir">Abrir programa ou site</option>
+        <option value="texto">Texto pronto (cola onde o cursor estiver)</option>
+        <option value="sequencia">Sequência de passos</option>
+        <option value="pasta">Pasta de botões</option>
+      </select>
+      <textarea id="novoValor" rows="4"></textarea>
+      <div id="novoItens" class="escopos" hidden></div>
+      <p class="fraco" id="novoAjuda"></p>
+      <div class="rodape"><button type="button" id="novoCriar" class="principal">Criar botão</button><span id="novoMsg" class="fraco"></span></div>
+    </div>
   </section>
 
   <section id="painel" hidden>

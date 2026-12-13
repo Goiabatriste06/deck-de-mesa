@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('deck', {
   backupFazer: () => ipcRenderer.invoke('backupFazer'),
   backupRestaurar: (nome) => ipcRenderer.invoke('backupRestaurar', nome),
   atalhos: () => ipcRenderer.invoke('atalhos'),
+  criarAtalho: (def) => ipcRenderer.invoke('criarAtalho', def),
+  apagarAtalho: (id) => ipcRenderer.invoke('apagarAtalho', id),
   salvarAtalhos: (lista) => ipcRenderer.invoke('salvarAtalhos', lista),
   autostart: (ligado) => ipcRenderer.invoke('autostart', ligado),
   modoEmails: (modo) => ipcRenderer.invoke('modoEmails', modo),
