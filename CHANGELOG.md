@@ -1,5 +1,16 @@
 # Mudanças
 
+## 1.6.0
+Segurança reforçada (detalhes em docs/SEGURANCA.md).
+- Pareamento: depois do código, o PC pergunta "Aceitar o aparelho X?" e deixa escolher o que ele pode fazer. Sem aceitar, não entra.
+- Cada aparelho tem chave própria com validade de 90 dias e permissões (ver painel, música e volume, atalhos, espelho). O espelho agora é opt-in.
+- Dá para desconectar um aparelho só; a conexão cai na hora.
+- Limite de pedidos e bloqueio de origens que tentam adivinhar chaves ou códigos.
+- Registro de atividade (90 dias, sem segredos), cópia de segurança diária do banco e aviso se o app rodar como administrador.
+- Dados dos aparelhos agora em SQLite; quem já estava pareado continua pareado.
+- Novo canal em tempo real autenticado (`/api/v1/ws`) e rotas `/api/v1`; as rotas antigas seguem funcionando.
+- Validação mais rígida de atalhos e pedidos; `npm audit` no CI; APK pode ser assinado com chave própria.
+
 ## 1.5.3
 - Música: a barra de progresso e o nome do artista voltam a aparecer no bloco do player (uma regra de tamanho escondia os dois cedo demais).
 - Espelho: tenta primeiro o vídeo contínuo, que tem menos atraso, e só usa um quadro por vez se nenhuma imagem chegar em 3 segundos.

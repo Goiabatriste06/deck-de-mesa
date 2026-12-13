@@ -15,10 +15,29 @@ android {
         versionName = "1.2.0"
     }
 
+    // Chave própria do dono do projeto (guardada nos "secrets" do GitHub, nunca no repositório).
+    // Sem ela o build cai na chave de testes e o APK continua funcionando.
+    val chavePropria = System.getenv("DECK_KEYSTORE")?.takeIf { file(it).exists() }
+    signingConfigs {
+        if (chavePropria != null) {
+            create("deck") {
+                storeFile = file(chavePropria)
+                storePassword = System.getenv("DECK_KEYSTORE_SENHA")
+                keyAlias = System.getenv("DECK_KEY_ALIAS")
+                keyPassword = System.getenv("DECK_KEY_SENHA")
+            }
+        }
+    }
+
     buildTypes {
         // APK de uso pessoal: assinado com a chave de testes, mas sem permitir depuração.
         getByName("debug") {
             isDebuggable = false
+        }
+        getByName("release") {
+            isDebuggable = false
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("deck")
         }
     }
 

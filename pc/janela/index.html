@@ -19,6 +19,13 @@
   <small id="versao"></small>
 </nav>
 <main>
+  <div id="pedido" class="cartao alerta" hidden>
+    <h2 id="pedidoTitulo"></h2>
+    <p class="fraco" id="pedidoInfo"></p>
+    <div id="pedidoEscopos" class="escopos"></div>
+    <div class="rodape"><button type="button" id="pedidoAceitar" class="principal">Aceitar</button><button type="button" id="pedidoRecusar">Recusar</button></div>
+  </div>
+  <div id="avisoAdmin" class="cartao alerta" hidden>O Deck de Mesa está rodando como administrador. Ele não precisa disso: feche e abra de novo sem "Executar como administrador".</div>
   <section id="parear">
     <h1>Parear celular</h1>
     <p>Abra o app no celular, toque em <b>Escanear QR code</b> e aponte para a tela. O celular precisa estar na mesma rede.</p>
@@ -33,8 +40,16 @@
 
   <section id="aparelhos" hidden>
     <h1>Aparelhos pareados</h1>
-    <div class="cartao"><table><thead><tr><th>IP quando pareou</th><th>Desde</th></tr></thead><tbody id="lista"></tbody></table></div>
+    <div class="cartao"><table><thead><tr><th>Aparelho</th><th>Pode</th><th>Último uso</th><th></th></tr></thead><tbody id="lista"></tbody></table></div>
     <button type="button" id="revogar" class="perigo">Desconectar todos</button>
+    <h2>Atividade e segurança</h2>
+    <p class="fraco" id="resumoSeg"></p>
+    <div class="cartao"><table><thead><tr><th>Quando</th><th>O quê</th><th>Origem</th></tr></thead><tbody id="atividade"></tbody></table></div>
+    <p class="fraco">O registro guarda 90 dias e nunca guarda senhas, códigos nem chaves de acesso.</p>
+    <h2>Cópia de segurança</h2>
+    <p class="fraco">A lista de aparelhos e o registro são copiados sozinhos todo dia (ficam as 7 últimas). Você também pode fazer uma agora ou voltar a uma cópia.</p>
+    <div class="rodape"><button type="button" id="fazerBackup">Fazer cópia agora</button><select id="listaBackup"></select><button type="button" id="restaurarBackup">Restaurar</button></div>
+    <p class="fraco" id="msgBackup"></p>
   </section>
 
   <section id="emails" hidden>

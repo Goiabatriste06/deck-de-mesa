@@ -10,7 +10,7 @@ Inclua a versão, o que dá para fazer e como repetir. Não coloque códigos de 
 
 ## O que já é protegido
 
-HTTPS com certificado fixado, pareamento com código de 8 dígitos de uso único, chave por celular (só o hash fica no PC), o celular envia só identificadores de atalho, e o servidor recusa quem está fora da rede local. Os detalhes estão na seção Segurança do [README](README.md).
+HTTPS com certificado fixado, pareamento com código de uso único **e aprovação no PC**, chave individual por aparelho com validade e permissões, limite de tentativas, registro de atividade e banco local protegido. O detalhamento está em [docs/SEGURANCA.md](docs/SEGURANCA.md).
 
 ## Versões
 

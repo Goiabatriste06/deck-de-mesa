@@ -2,6 +2,7 @@ import { app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, dialog, shell, de
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
+import { ehAdministrador } from './servidor/seguranca.js';
 import { iniciarServidor, listarIps } from './servidor/server.js';
 import { lerAtalhos, salvarAtalhos } from './servidor/controle.js';
 
@@ -37,6 +38,9 @@ function abrir() {
   janela.on('close', (e) => { if (!saindo) { e.preventDefault(); janela.hide(); } });
 }
 
+let admin = false;
+let pedidoAvisado = null;
+
 async function estado() {
   const codigo = servidor.codigoAtual();
   const ips = listarIps();
@@ -49,6 +53,11 @@ async function estado() {
     ips, porta: servidor.porta, fingerprint: servidor.fingerprint,
     codigo: codigo?.codigo ?? null, expira: codigo?.expira ?? null, qr,
     aparelhos: servidor.aparelhos(),
+    pendente: servidor.pendente(),
+    atividade: servidor.atividade(40),
+    seguranca: servidor.resumoSeguranca(),
+    backups: servidor.backupListar(),
+    admin,
     autostart: app.getLoginItemSettings().openAtLogin,
     versao: app.getVersion(),
     emails: servidor.emails(),
@@ -105,6 +114,7 @@ function usarModoAlternativo(motivo) {
 }
 
 function pararEspelho() {
+  if (espelhando) servidor?.auditar('espelho_desligado', espelhando);
   clearInterval(sondagem);
   clearTimeout(vigia);
   sondagem = null;
@@ -138,6 +148,7 @@ async function iniciarEspelho(id) {
   espelhoModo = 'video';
   espelhoErro = '';
   servidor.espelho.iniciar();
+  servidor.auditar('espelho_ligado', fonte.name);
   captura.webContents.on('console-message', (_e, nivel, msg) => { if (nivel >= 3) espelhoErro = `captura: ${String(msg).slice(0, 100)}`; });
   captura.webContents.on('render-process-gone', () => { espelhoErro = 'o processo de captura travou'; usarModoAlternativo('travou'); });
   captura.webContents.on('did-fail-load', () => { espelhoErro = 'a janela de captura não abriu'; usarModoAlternativo('falhou'); });
@@ -149,10 +160,16 @@ async function iniciarEspelho(id) {
 }
 
 app.whenReady().then(async () => {
+  admin = await ehAdministrador();
   try {
     servidor = await iniciarServidor({
       pasta: path.join(app.getPath('userData'), 'dados'),
-      aoMudar: () => janela?.webContents.send('mudou'),
+      aoMudar: () => {
+        janela?.webContents.send('mudou');
+        // pedido novo de pareamento: traz a janela para a frente, porque quem decide é o dono
+        const p = servidor?.pendente?.();
+        if (p && p.id !== pedidoAvisado && janela) { pedidoAvisado = p.id; janela.show(); janela.focus(); }
+      },
     });
   } catch (e) {
     dialog.showErrorBox('Deck de Mesa', e.code === 'EADDRINUSE'
@@ -162,12 +179,17 @@ app.whenReady().then(async () => {
     return;
   }
 
-  ipcMain.handle('estado', estado);
-  ipcMain.handle('painelSalvar', (_e, p) => { servidor.definirPainel(p); return estado(); });
-  ipcMain.handle('painelPadrao', () => { servidor.restaurarPainel(); return estado(); });
-  ipcMain.handle('espelhoJanelas', async () => (await janelasAbertas()).map((f) => ({ id: f.id, nome: f.name, miniatura: f.thumbnail.toDataURL() })));
-  ipcMain.handle('espelhoIniciar', async (_e, id) => { await iniciarEspelho(id); return estado(); });
-  ipcMain.handle('espelhoParar', () => { pararEspelho(); return estado(); });
+  // só a janela principal do app pode mexer em pareamento, permissões e atalhos
+  const handle = (canal, fn) => ipcMain.handle(canal, (e, ...args) => {
+    if (!janela || e.sender !== janela.webContents) throw new Error('recusado');
+    return fn(e, ...args);
+  });
+  handle('estado', estado);
+  handle('painelSalvar', (_e, p) => { servidor.definirPainel(p); return estado(); });
+  handle('painelPadrao', () => { servidor.restaurarPainel(); return estado(); });
+  handle('espelhoJanelas', async () => (await janelasAbertas()).map((f) => ({ id: f.id, nome: f.name, miniatura: f.thumbnail.toDataURL() })));
+  handle('espelhoIniciar', async (_e, id) => { await iniciarEspelho(id); return estado(); });
+  handle('espelhoParar', () => { pararEspelho(); return estado(); });
   ipcMain.on('quadro', (e, dados) => {
     if (captura && e.sender === captura.webContents && dados instanceof ArrayBuffer) servidor.espelho.quadro(Buffer.from(dados));
   });
@@ -178,20 +200,25 @@ app.whenReady().then(async () => {
     janela?.webContents.send('mudou');
   });
   ipcMain.on('espelhoFim', (e) => { if (captura && e.sender === captura.webContents) { pararEspelho(); janela?.webContents.send('mudou'); } });
-  ipcMain.handle('gerarCodigo', () => { servidor.novoCodigo(); return estado(); });
-  ipcMain.handle('revogar', () => { servidor.revogar(); return estado(); });
-  ipcMain.handle('atalhos', () => lerAtalhos());
-  ipcMain.handle('salvarAtalhos', (_e, lista) => { if (Array.isArray(lista)) salvarAtalhos(lista); return lerAtalhos(); });
-  ipcMain.handle('bluetoothDiagnostico', () => servidor.bluetoothDiagnostico());
-  ipcMain.handle('emailsDiagnostico', () => servidor.emailsDiagnostico());
-  ipcMain.handle('emailsFontes', (_e, lista) => { servidor.definirEmailsFontes(lista); return estado(); });
-  ipcMain.handle('modoEmails', (_e, modo) => { servidor.definirModoEmails(String(modo)); return estado(); });
-  ipcMain.handle('buscarCidade', async (_e, nome) => { try { return { ok: true, lista: await servidor.buscarCidades(nome) }; } catch (e) { return { ok: false, erro: e.message }; } });
-  ipcMain.handle('definirCidade', (_e, c) => { servidor.definirLocal({ nome: c?.nome, lat: Number(c?.lat), lon: Number(c?.lon) }); return estado(); });
-  ipcMain.handle('testarEmail', () => servidor.testarEmail());
+  handle('gerarCodigo', () => { servidor.novoCodigo(); return estado(); });
+  handle('revogar', () => { servidor.revogar(); return estado(); });
+  handle('revogarAparelho', (_e, id) => { servidor.revogarAparelho(id); return estado(); });
+  handle('aprovar', (_e, id, escopos) => { servidor.aprovar(String(id), Array.isArray(escopos) ? escopos.map(String) : undefined); return estado(); });
+  handle('recusar', (_e, id) => { servidor.recusar(String(id)); return estado(); });
+  handle('backupFazer', () => { servidor.backupFazer(); return estado(); });
+  handle('backupRestaurar', async (_e, nome) => { const ok = servidor.backupRestaurar(String(nome)); return { ok, estado: await estado() }; });
+  handle('atalhos', () => lerAtalhos());
+  handle('salvarAtalhos', (_e, lista) => { if (Array.isArray(lista)) salvarAtalhos(lista); return lerAtalhos(); });
+  handle('bluetoothDiagnostico', () => servidor.bluetoothDiagnostico());
+  handle('emailsDiagnostico', () => servidor.emailsDiagnostico());
+  handle('emailsFontes', (_e, lista) => { servidor.definirEmailsFontes(lista); return estado(); });
+  handle('modoEmails', (_e, modo) => { servidor.definirModoEmails(String(modo)); return estado(); });
+  handle('buscarCidade', async (_e, nome) => { try { return { ok: true, lista: await servidor.buscarCidades(nome) }; } catch (e) { return { ok: false, erro: e.message }; } });
+  handle('definirCidade', (_e, c) => { servidor.definirLocal({ nome: c?.nome, lat: Number(c?.lat), lon: Number(c?.lon) }); return estado(); });
+  handle('testarEmail', () => servidor.testarEmail());
   // endereço fixo: a janela não escolhe o que o Windows abre
-  ipcMain.handle('privacidade', () => shell.openExternal('ms-settings:privacy-notifications'));
-  ipcMain.handle('autostart', (_e, ligado) => {
+  handle('privacidade', () => shell.openExternal('ms-settings:privacy-notifications'));
+  handle('autostart', (_e, ligado) => {
     app.setLoginItemSettings({ openAtLogin: Boolean(ligado), args: ['--escondido'] });
     return estado();
   });

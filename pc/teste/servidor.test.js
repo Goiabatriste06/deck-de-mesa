@@ -15,7 +15,7 @@ import '../servidor/public/tema.js';
 
 const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-'));
 const porta = 4443;
-const s = await iniciarServidor({ pasta, porta, portaBusca: 4444 });
+const s = await iniciarServidor({ pasta, porta, portaBusca: 4444, limites: { pareamento: [60, 10] } });
 const origem = `https://localhost:${porta}`;
 
 function chamar(rota, { metodo = 'GET', corpo, headers = {} } = {}) {
@@ -32,7 +32,20 @@ function chamar(rota, { metodo = 'GET', corpo, headers = {} } = {}) {
     req.end(corpo ? JSON.stringify(corpo) : undefined);
   });
 }
-const parear = (codigo, headers) => chamar('/api/parear', { metodo: 'POST', corpo: { codigo }, headers });
+const parear = (codigo, headers, extra = {}) => chamar('/api/parear', { metodo: 'POST', corpo: { codigo, ...extra }, headers });
+// pareia de ponta a ponta: código certo → pedido → dono aprova no PC → aparelho busca o token
+async function parearAprovado(nome = 'Celular de teste', escopos) {
+  const { codigo } = s.novoCodigo();
+  const r = await parear(codigo, undefined, { nome, tipo: 'android' });
+  assert.equal(r.status, 202);
+  const { espera } = JSON.parse(r.texto);
+  const p = s.pendente();
+  assert.equal(p.nome, nome);
+  assert.equal(s.aprovar(p.id, escopos), true);
+  const f = await chamar('/api/parear/estado', { metodo: 'POST', corpo: { espera } });
+  assert.equal(f.status, 200);
+  return { cookie: f.headers['set-cookie'][0].split(';')[0], token: JSON.parse(f.texto).token };
+}
 
 assert.equal((await chamar('/')).status, 200);
 assert.equal((await chamar('/api/status')).status, 401);
@@ -45,10 +58,22 @@ const { codigo } = s.novoCodigo();
 const errado = codigo === '11111111' ? '22222222' : '11111111';
 assert.equal((await parear(codigo, { origin: 'https://outro.example' })).status, 403);
 assert.equal((await parear(errado)).status, 401);
-const r = await parear(codigo);
-assert.equal(r.status, 200);
-const cookie = r.headers['set-cookie'][0].split(';')[0];
+const r = await parear(codigo, undefined, { nome: 'Redmi de teste', tipo: 'android' });
+assert.equal(r.status, 202, 'código certo ainda não dá acesso: espera o dono aprovar');
+assert.equal(r.headers['set-cookie'], undefined);
+const { espera } = JSON.parse(r.texto);
 assert.equal((await parear(codigo)).status, 410, 'código só serve uma vez');
+assert.equal((await chamar('/api/parear/estado', { metodo: 'POST', corpo: { espera } })).status, 200, 'aguardando');
+assert.equal(JSON.parse((await chamar('/api/parear/estado', { metodo: 'POST', corpo: { espera } })).texto).estado, 'aguardando');
+assert.equal((await chamar('/api/status')).status, 401, 'sem aprovação, sem acesso');
+const pend = s.pendente();
+assert.equal(pend.nome, 'Redmi de teste');
+assert.equal(s.aprovar('naoexiste'), false);
+assert.equal(s.aprovar(pend.id), true);
+const fim = await chamar('/api/parear/estado', { metodo: 'POST', corpo: { espera } });
+assert.equal(fim.status, 200);
+const cookie = fim.headers['set-cookie'][0].split(';')[0];
+assert.equal((await chamar('/api/parear/estado', { metodo: 'POST', corpo: { espera } })).status, 404, 'o token sai uma vez só');
 
 assert.equal((await chamar('/api/status', { headers: { cookie } })).status, 200);
 assert.equal((await chamar('/api/status', { headers: { cookie, host: 'outro.example' } })).status, 403);
@@ -143,21 +168,24 @@ assert.equal(s.painel().personalizado.raio, 60, 'voltar ao padrão guarda o tema
 // espelho de janela: só com cookie, só quando ligado, só JPEG
 assert.equal((await chamar('/api/espelho')).status, 401, 'espelho exige pareamento');
 assert.equal((await chamar('/api/espelho/quadro')).status, 401, 'quadro exige pareamento');
-assert.equal((await chamar('/api/espelho/quadro', { headers: { cookie } })).status, 404, 'quadro desligado');
-assert.equal((await chamar('/api/espelho', { headers: { cookie } })).status, 404, 'desligado não transmite');
+assert.equal((await chamar('/api/espelho/quadro', { headers: { cookie } })).status, 403, 'aparelho novo não vê a tela sem permissão de espelho');
+assert.equal((await chamar('/api/espelho', { headers: { cookie } })).status, 403);
+const cookieE = (await parearAprovado('Celular do espelho', ['ler', 'espelho'])).cookie;
+assert.equal((await chamar('/api/espelho/quadro', { headers: { cookie: cookieE } })).status, 404, 'quadro desligado');
+assert.equal((await chamar('/api/espelho', { headers: { cookie: cookieE } })).status, 404, 'desligado não transmite');
 s.espelho.iniciar();
 assert.equal(s.espelho.quadro(Buffer.from('não é imagem')), false, 'só JPEG entra');
-assert.equal((await chamar('/api/espelho/quadro', { headers: { cookie } })).status, 204, 'ligado e sem quadro ainda');
+assert.equal((await chamar('/api/espelho/quadro', { headers: { cookie: cookieE } })).status, 204, 'ligado e sem quadro ainda');
 const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
 s.espelho.quadro(jpeg);
 {
-  const r = await chamar('/api/espelho/quadro', { headers: { cookie } });
+  const r = await chamar('/api/espelho/quadro', { headers: { cookie: cookieE } });
   assert.equal(r.status, 200);
   assert.equal(r.headers['content-type'], 'image/jpeg');
   assert.equal(r.headers['cache-control'], 'no-store');
 }
 const trecho = await new Promise((ok, falha) => {
-  const req = https.request({ host: '127.0.0.1', port: porta, path: '/api/espelho', rejectUnauthorized: false, headers: { host: `localhost:${porta}`, cookie } }, (res) => {
+  const req = https.request({ host: '127.0.0.1', port: porta, path: '/api/espelho', rejectUnauthorized: false, headers: { host: `localhost:${porta}`, cookie: cookieE } }, (res) => {
     assert.match(res.headers['content-type'], /multipart\/x-mixed-replace/);
     res.once('data', (d) => { req.destroy(); ok(d); });
   });
@@ -167,9 +195,9 @@ const trecho = await new Promise((ok, falha) => {
   setTimeout(() => falha(new Error('espelho sem quadro')), 3000);
 });
 assert.ok(trecho.includes('image/jpeg'));
-assert.equal(JSON.parse((await chamar('/api/status', { headers: { cookie } })).texto).espelho.ativo, true);
+assert.equal(JSON.parse((await chamar('/api/status', { headers: { cookie: cookieE } })).texto).espelho.ativo, true);
 s.espelho.parar();
-assert.equal((await chamar('/api/espelho', { headers: { cookie } })).status, 404);
+assert.equal((await chamar('/api/espelho', { headers: { cookie: cookieE } })).status, 404);
 
 s.revogar();
 assert.equal((await chamar('/api/status', { headers: { cookie } })).status, 401);

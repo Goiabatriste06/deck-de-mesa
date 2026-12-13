@@ -11,12 +11,16 @@ import { iniciarControle, lerControle, pedir, executar, lerAtalhos, lerCapa, def
 import { diagnosticarBluetooth, iniciarBluetooth, lerBluetooth } from './bluetooth.js';
 import { validarPainel, PADRAO, TEMAS, BLOCOS, FONTES } from './painel.js';
 import { criarEspelho } from './espelho.js';
+import { abrirBanco, ESCOPOS, ESCOPOS_PADRAO, escoposValidos, VALIDADE_TOKEN } from './banco.js';
+import { criarLimitador, criarBloqueio } from './limites.js';
+import { WebSocketServer } from 'ws';
 import { iniciarEmails, definirModo, definirFontes, diagnostico as diagnosticoEmails, lerEmails, MODOS } from './emails.js';
 
 const RAIZ = path.dirname(fileURLToPath(import.meta.url));
 const VALIDADE_CODIGO = 2 * 60 * 1000;
 const MAX_ERROS = 5;
 
+const ipDe = (req) => String(req.socket?.remoteAddress ?? '').replace(/^::ffff:/, '');
 const hash = (t) => crypto.createHash('sha256').update(t).digest('hex');
 const redeLocal = (ip = '') => /^(::1$|(::ffff:)?(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.))/.test(ip);
 
@@ -83,14 +87,14 @@ const arquivos = {
   ...Object.fromEntries(['geist', 'outfit', 'space-grotesk', 'inter', 'jetbrains-mono', 'playfair-display', 'bebas-neue'].flatMap((f) => [300, 400, 500, 600].filter((w) => fs.existsSync(path.join(RAIZ, `public/fontes/${f}-${w}.woff2`))).map((w) => [`/fontes/${f}-${w}.woff2`, [`fontes/${f}-${w}.woff2`, 'font/woff2']]))),
 };
 
-export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, aoMudar = () => {} }) {
+export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, aoMudar = () => {}, limites: ajustes = {} }) {
   fs.mkdirSync(pasta, { recursive: true });
   definirPasta(pasta);
 
-  const arqAparelhos = path.join(pasta, 'aparelhos.json');
-  let aparelhos = [];
-  try { aparelhos = JSON.parse(fs.readFileSync(arqAparelhos, 'utf8')); } catch {}
-  const salvar = () => fs.writeFileSync(arqAparelhos, JSON.stringify(aparelhos, null, 2));
+  const banco = abrirBanco(pasta);
+  const aud = (evento, { req, ap, ip, detalhe } = {}) => {
+    try { banco.auditoria.registrar(evento, { aparelho: ap?.id ?? null, ip: ip ?? (req ? ipDe(req) : null), detalhe }); } catch { /* o registro nunca derruba o servidor */ }
+  };
 
   const arqConfig = path.join(pasta, 'config.json');
   let config = { emails: 'completo' };
@@ -102,25 +106,107 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     : [];
   config.emailsFontes = fontesValidas(config.emailsFontes);
 
+  // ---------- limites e bloqueio ----------
+  const cfg = { geralIp: [200, 100], geral: [60, 30], quadro: [80, 60], comando: [20, 10], pareamento: [10, 1 / 6], espera: [60, 2], falhasMax: 10, falhasCodigoMax: 8, ...ajustes };
+  const baldes = Object.fromEntries(['geralIp', 'geral', 'quadro', 'comando', 'pareamento', 'espera']
+    .map((k) => [k, criarLimitador({ capacidade: cfg[k][0], porSegundo: cfg[k][1] })]));
+  const bloqueioAuth = criarBloqueio({ maximo: cfg.falhasMax, janelaMs: 5 * 60_000, bloqueioMs: 15 * 60_000 });
+  const bloqueioCodigo = criarBloqueio({ maximo: cfg.falhasCodigoMax, janelaMs: 10 * 60_000, bloqueioMs: 15 * 60_000 });
+  const ultimosAvisos = new Map();
+  // eventos repetitivos (limite, permissão negada) entram no registro no máximo 1 vez a cada 30 s por origem
+  const audLimitado = (chave, evento, dados) => {
+    const t = Date.now();
+    if (t - (ultimosAvisos.get(chave) ?? 0) < 30_000) return;
+    ultimosAvisos.set(chave, t);
+    if (ultimosAvisos.size > 500) for (const [k, v] of ultimosAvisos) if (t - v > 30_000) ultimosAvisos.delete(k);
+    aud(evento, dados);
+  };
+
+  // ---------- pareamento ----------
   // O código só existe quando o dono do PC pede, vale 2 minutos e serve uma vez.
+  // Com o código certo o aparelho ainda fica "aguardando": quem decide é o dono, no app do PC.
   let pareamento = null;
   const codigoAtual = () => (pareamento && Date.now() < pareamento.expira ? pareamento : null);
   function novoCodigo() {
     const codigo = String(crypto.randomInt(0, 100_000_000)).padStart(8, '0');
     pareamento = { codigo, expira: Date.now() + VALIDADE_CODIGO, erros: 0 };
+    aud('pareamento_codigo', { ip: 'pc' });
     return pareamento;
   }
 
-  const autorizado = (req) => {
-    const m = /(?:^|;\s*)deck=([a-f0-9]{64})/.exec(req.headers.cookie || '');
-    return Boolean(m) && aparelhos.some((a) => a.hash === hash(m[1]));
+  const VALIDADE_PEDIDO = 90_000;
+  let pendente = null; // { id, espera (hash), nome, tipo, ip, ate, estado, token, aparelhoId }
+  function fecharPendente(evento) {
+    if (!pendente) return;
+    if (pendente.aparelhoId && pendente.estado === 'aprovado') banco.aparelhos.revogar(pendente.aparelhoId);
+    aud(evento, { ip: pendente.ip, detalhe: pendente.nome });
+    pendente = null;
+    aoMudar();
+  }
+  const pendenteAtual = () => { if (pendente && Date.now() > pendente.ate) fecharPendente('pareamento_expirou'); return pendente; };
+  const relogioPedido = setInterval(pendenteAtual, 5000);
+  relogioPedido.unref();
+
+  const sockets = new Set();
+  const fecharSockets = (ids) => { for (const c of sockets) if (!ids || ids.includes(c.ap.id)) c.ws.close(1008, 'revogado'); };
+
+  // ---------- autenticação e permissões ----------
+  const novoToken = () => crypto.randomBytes(32).toString('hex');
+  const tokenDe = (req) => {
+    const h = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.authorization || '');
+    if (h) return h[1];
+    return /(?:^|;\s*)deck=([a-f0-9]{64})/.exec(req.headers.cookie || '')?.[1] ?? null;
   };
+  function autenticar(req) {
+    const token = tokenDe(req);
+    if (!token) return { ap: null, chute: false };
+    const h = hash(token);
+    const ap = banco.aparelhos.porHash(h);
+    const agora = Date.now();
+    if (!ap || ap.expira < agora) return { ap: null, chute: !banco.aparelhos.existiu(h) };
+    if (agora - (ap.ultimoUso ?? 0) > 60_000) banco.aparelhos.tocar(ap.id, agora + VALIDADE_TOKEN);
+    return { ap, chute: false };
+  }
+  const cookieDe = (token) => `deck=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=31536000`;
+
+  // Confere quem é, se pode e se não está exagerando. Devolve o aparelho ou responde o erro e devolve null.
+  function exigir(req, res, escopo, balde = 'geral', v1 = false) {
+    const { ap, chute } = autenticar(req);
+    const erro = (status, texto, extra) => responder(res, status, v1 ? { ok: false, erro: texto } : { erro: texto }, extra);
+    if (!ap) {
+      if (chute) {
+        aud('auth_falha', { req });
+        if (bloqueioAuth.falha(ipDe(req))) { aud('ip_bloqueado', { req, detalhe: 'credenciais inválidas demais' }); aoMudar(); }
+      } else if (tokenDe(req)) {
+        audLimitado(`velho:${ipDe(req)}`, 'token_velho', { req, detalhe: 'revogado ou vencido' });
+      }
+      erro(401, 'Não pareado.');
+      return null;
+    }
+    if (!ap.escopos.includes(escopo)) {
+      audLimitado(`escopo:${ap.id}:${escopo}`, 'escopo_negado', { req, ap, detalhe: escopo });
+      erro(403, 'Este aparelho não tem permissão para isso.');
+      return null;
+    }
+    const r = baldes[balde].tentar(ap.id);
+    if (!r.ok) {
+      audLimitado(`limite:${ap.id}`, 'limite', { req, ap, detalhe: balde });
+      erro(429, 'Pedidos demais. Espere um pouco.', { 'Retry-After': String(r.espera) });
+      return null;
+    }
+    return ap;
+  }
+
   // Todo pedido que muda algo precisa vir da nossa própria página, em JSON.
   const pedidoDaPagina = (req) => req.headers.origin === `https://${req.headers.host}` &&
     String(req.headers['content-type']).startsWith('application/json');
 
+  const TIPOS_APARELHO = ['android', 'web', 'esp32'];
   async function parear(req, res) {
     if (!pedidoDaPagina(req)) return responder(res, 403, { erro: 'Pedido recusado.' });
+    const ip = ipDe(req);
+    const r = baldes.pareamento.tentar(ip);
+    if (!r.ok) return responder(res, 429, { erro: 'Tentativas demais. Espere um pouco.' }, { 'Retry-After': String(r.espera) });
     let corpo;
     try { corpo = await lerJson(req); } catch { return responder(res, 400, { erro: 'Pedido inválido.' }); }
     if (!codigoAtual()) {
@@ -130,6 +216,8 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     const certo = Buffer.from(hash(pareamento.codigo));
     if (!crypto.timingSafeEqual(enviado, certo)) {
       pareamento.erros += 1;
+      aud('pareamento_falha', { req });
+      if (bloqueioCodigo.falha(ip)) { aud('ip_bloqueado', { req, detalhe: 'chutes de código' }); aoMudar(); }
       const restam = MAX_ERROS - pareamento.erros;
       if (restam <= 0) {
         pareamento = null;
@@ -138,44 +226,105 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
       }
       return responder(res, 401, { erro: `Código errado. Restam ${restam} tentativas.` });
     }
-    const chave = crypto.randomBytes(32).toString('hex');
-    aparelhos.push({ hash: hash(chave), desde: new Date().toISOString(), ip: String(req.socket.remoteAddress).replace('::ffff:', '') });
-    salvar();
-    pareamento = null;
+    const aberto = pendenteAtual();
+    if (aberto?.estado === 'aguardando') return responder(res, 429, { erro: 'Já existe um pedido esperando aprovação no PC.' });
+    if (aberto) fecharPendente('pareamento_substituido'); // decidido, mas o aparelho nunca buscou o resultado
+    const espera = crypto.randomBytes(16).toString('hex');
+    pendente = {
+      id: crypto.randomBytes(6).toString('hex'),
+      espera: hash(espera),
+      nome: String(corpo?.nome ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 40) || 'Aparelho sem nome',
+      tipo: TIPOS_APARELHO.includes(corpo?.tipo) ? corpo.tipo : 'web',
+      ip,
+      ate: Date.now() + VALIDADE_PEDIDO,
+      estado: 'aguardando',
+      token: null,
+      aparelhoId: null,
+    };
+    pareamento = null; // o código serve uma vez
+    aud('pareamento_pedido', { req, detalhe: pendente.nome });
     aoMudar();
-    responder(res, 200, { ok: true }, {
-      'Set-Cookie': `deck=${chave}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=7776000`,
-    });
+    responder(res, 202, { ok: true, estado: 'aguardando', espera, segundos: VALIDADE_PEDIDO / 1000 });
   }
 
+  // O aparelho pergunta se o dono já decidiu. O token só sai daqui, uma vez, para quem tem o segredo da espera.
+  async function estadoPedido(req, res) {
+    if (!pedidoDaPagina(req)) return responder(res, 403, { erro: 'Pedido recusado.' });
+    const r = baldes.espera.tentar(ipDe(req));
+    if (!r.ok) return responder(res, 429, { erro: 'Pedidos demais.' }, { 'Retry-After': String(r.espera) });
+    let corpo;
+    try { corpo = await lerJson(req); } catch { return responder(res, 400, { erro: 'Pedido inválido.' }); }
+    const p = pendenteAtual();
+    const dele = typeof corpo?.espera === 'string' && /^[a-f0-9]{32}$/.test(corpo.espera) && p &&
+      crypto.timingSafeEqual(Buffer.from(hash(corpo.espera)), Buffer.from(p.espera));
+    if (!dele) return responder(res, 404, { estado: 'expirado', erro: 'Pedido não encontrado ou vencido.' });
+    if (p.estado === 'aguardando') return responder(res, 200, { ok: true, estado: 'aguardando' });
+    if (p.estado === 'recusado') { pendente = null; aoMudar(); return responder(res, 403, { estado: 'recusado', erro: 'O pedido foi recusado no PC.' }); }
+    const token = p.token;
+    p.token = null;
+    pendente = null; // o aparelho já existe no banco; o pedido acabou
+    aoMudar();
+    responder(res, 200, { ok: true, estado: 'aprovado', token }, { 'Set-Cookie': cookieDe(token) });
+  }
+
+  const ESCOPO_ROTA = { '/api/atalho': 'atalhos', '/api/outlook': 'atalhos', '/api/midia': 'midia', '/api/volume': 'midia' };
   async function comando(req, res, rota) {
-    if (!autorizado(req)) return responder(res, 401, { erro: 'Não pareado.' });
+    const ap = exigir(req, res, ESCOPO_ROTA[rota], 'comando');
+    if (!ap) return;
     if (!pedidoDaPagina(req)) return responder(res, 403, { erro: 'Pedido recusado.' });
     let corpo;
     try { corpo = await lerJson(req); } catch { return responder(res, 400, { erro: 'Pedido inválido.' }); }
     let r;
-    if (rota === '/api/atalho' && typeof corpo?.id === 'string') {
+    let detalhe;
+    if (rota === '/api/atalho' && typeof corpo?.id === 'string' && !lerAtalhos().some((a) => a.id === corpo.id)) {
+      aud('pedido_invalido', { req, ap, detalhe: 'atalho inexistente' });
+      return responder(res, 404, { erro: 'Atalho não existe.' });
+    } else if (rota === '/api/atalho' && typeof corpo?.id === 'string') {
+      detalhe = `atalho ${corpo.id.slice(0, 40)}`;
       r = await executar(corpo.id);
     } else if (rota === '/api/midia' && ['playpause', 'proxima', 'anterior'].includes(corpo?.acao)) {
+      detalhe = `midia ${corpo.acao}`;
       r = await pedir({ c: 'midia', acao: corpo.acao });
     } else if (rota === '/api/volume' && Number.isInteger(corpo?.valor) && corpo.valor >= 0 && corpo.valor <= 100) {
+      detalhe = `volume ${corpo.valor}`;
       r = await pedir({ c: 'volume', valor: corpo.valor });
     } else if (rota === '/api/outlook') {
+      detalhe = 'outlook';
       r = await pedir({ c: 'outlook' });
     } else {
+      aud('pedido_invalido', { req, ap, detalhe: rota });
       return responder(res, 400, { erro: 'Pedido inválido.' });
     }
+    aud('acao', { req, ap, detalhe });
     responder(res, r.ok ? 200 : 500, r.ok ? { ok: true } : { erro: r.erro });
   }
+
+  const montarStatus = (ap) => ({ ...lerSensores(), ...lerControle(), emails: lerEmails(), bluetooth: lerBluetooth(), espelho: { ativo: espelho.ativo() }, painel: config.painel, permissoes: ap.escopos });
 
   const espelho = criarEspelho();
   espelho.onEstado(() => aoMudar());
 
+  const enviarQuadro = (res) => {
+    const q = espelho.ativo() ? espelho.ultimo() : null;
+    if (!q) { res.writeHead(espelho.ativo() ? 204 : 404, { ...cabecalhos }); return res.end(); }
+    res.writeHead(200, { ...cabecalhos, 'Content-Type': 'image/jpeg', 'Content-Length': q.length });
+    return res.end(q);
+  };
+
+  const hostsPermitidos = () => new Set(['localhost', '127.0.0.1', ...listarIps()].map((h) => `${h}:${porta}`));
+
   async function tratar(req, res) {
-    const hosts = ['localhost', '127.0.0.1', ...listarIps()].map((h) => `${h}:${porta}`);
-    if (!redeLocal(req.socket.remoteAddress) || !hosts.includes(req.headers.host)) {
+    if (!redeLocal(req.socket.remoteAddress) || !hostsPermitidos().has(req.headers.host)) {
       return responder(res, 403, { erro: 'Pedido recusado.' });
     }
+    const ip = ipDe(req);
+    const bloqueado = Math.max(bloqueioAuth.restante(ip), bloqueioCodigo.restante(ip));
+    if (bloqueado) return responder(res, 429, { erro: 'Muitas tentativas. Tente mais tarde.' }, { 'Retry-After': String(Math.ceil(bloqueado / 1000)) });
+    const g = baldes.geralIp.tentar(ip);
+    if (!g.ok) return responder(res, 429, { erro: 'Pedidos demais. Espere um pouco.' }, { 'Retry-After': String(g.espera) });
+    if (req.url.length > 300) return responder(res, 414, { erro: 'Endereço longo demais.' });
+    if (Number(req.headers['content-length'] ?? 0) > 1024) return responder(res, 413, { erro: 'Pedido grande demais.' });
+
     const rota = req.url.split('?')[0];
     if (req.method === 'GET' && Object.hasOwn(arquivos, rota)) {
       const [nome, tipo] = arquivos[rota];
@@ -183,30 +332,32 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
       return res.end(fs.readFileSync(path.join(RAIZ, 'public', nome)));
     }
     if (req.method === 'POST' && rota === '/api/parear') return parear(req, res);
-    if (req.method === 'POST' && ['/api/atalho', '/api/midia', '/api/volume', '/api/outlook'].includes(rota)) return comando(req, res, rota);
-    // um quadro por vez: funciona em qualquer WebView, mesmo onde o vídeo contínuo não aparece
-    if (req.method === 'GET' && rota === '/api/espelho/quadro') {
-      if (!autorizado(req)) return responder(res, 401, { erro: 'Não pareado.' });
-      const q = espelho.ativo() ? espelho.ultimo() : null;
-      if (!q) { res.writeHead(espelho.ativo() ? 204 : 404, { ...cabecalhos, 'Cache-Control': 'no-store' }); return res.end(); }
-      res.writeHead(200, { ...cabecalhos, 'Content-Type': 'image/jpeg', 'Content-Length': q.length, 'Cache-Control': 'no-store' });
-      return res.end(q);
-    }
-    if (req.method === 'GET' && rota === '/api/espelho') {
-      if (!autorizado(req)) return responder(res, 401, { erro: 'Não pareado.' });
-      return espelho.assistir(req, res, cabecalhos);
-    }
-    if (req.method === 'GET' && ['/api/status', '/api/capa', '/api/atalhos'].includes(rota)) {
-      if (!autorizado(req)) return responder(res, 401, { erro: 'Não pareado.' });
-      if (rota === '/api/status') return responder(res, 200, { ...lerSensores(), ...lerControle(), emails: lerEmails(), bluetooth: lerBluetooth(), espelho: { ativo: espelho.ativo() }, painel: config.painel });
+    if (req.method === 'POST' && rota === '/api/parear/estado') return estadoPedido(req, res);
+    if (req.method === 'POST' && Object.hasOwn(ESCOPO_ROTA, rota)) return comando(req, res, rota);
+
+    if (req.method === 'GET') {
+      // um quadro por vez: funciona em qualquer WebView, mesmo onde o vídeo contínuo não aparece
+      if (rota === '/api/espelho/quadro') { if (!exigir(req, res, 'espelho', 'quadro')) return; return enviarQuadro(res); }
+      if (rota === '/api/espelho') { if (!exigir(req, res, 'espelho')) return; return espelho.assistir(req, res, cabecalhos); }
+      if (rota === '/api/status') { const ap = exigir(req, res, 'ler'); if (ap) responder(res, 200, montarStatus(ap)); return; }
+      if (rota === '/api/v1/status') { const ap = exigir(req, res, 'ler', 'geral', true); if (ap) responder(res, 200, { ok: true, dados: montarStatus(ap) }); return; }
+      if (rota === '/api/v1/dispositivo') {
+        const ap = exigir(req, res, 'ler', 'geral', true);
+        if (ap) responder(res, 200, { ok: true, dados: { id: ap.id, nome: ap.nome, tipo: ap.tipo, escopos: ap.escopos, expira: ap.expira } });
+        return;
+      }
       if (rota === '/api/atalhos') {
+        if (!exigir(req, res, 'atalhos')) return;
         // o celular recebe só o necessário para desenhar o botão
         return responder(res, 200, lerAtalhos().map(({ id, nome, tipo, minutos, confirmar }) => ({ id, nome, tipo, minutos, confirmar })));
       }
-      const capa = lerCapa();
-      if (!capa) return responder(res, 404, { erro: 'Sem capa.' });
-      res.writeHead(200, { ...cabecalhos, 'Content-Type': capa.tipo });
-      return res.end(capa.imagem);
+      if (rota === '/api/capa') {
+        if (!exigir(req, res, 'ler')) return;
+        const capa = lerCapa();
+        if (!capa) return responder(res, 404, { erro: 'Sem capa.' });
+        res.writeHead(200, { ...cabecalhos, 'Content-Type': capa.tipo });
+        return res.end(capa.imagem);
+      }
     }
     responder(res, 404, { erro: 'Não encontrado.' });
   }
@@ -214,10 +365,68 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
   const credenciais = await certificado(pasta);
   const fingerprint = new crypto.X509Certificate(credenciais.cert).fingerprint256.replaceAll(':', '').toLowerCase();
 
-  const servidor = https.createServer(credenciais, (req, res) => {
+  const servidor = https.createServer({ ...credenciais, maxHeaderSize: 8192 }, (req, res) => {
     tratar(req, res).catch((e) => {
       console.error(e.message);
       if (!res.headersSent) responder(res, 500, { erro: 'Erro interno.' });
+    });
+  });
+  // conexões lentas ou paradas não prendem o servidor
+  servidor.headersTimeout = 10_000;
+  servidor.requestTimeout = 20_000;
+  servidor.keepAliveTimeout = 5_000;
+  servidor.maxHeadersCount = 40;
+
+  // ---------- WebSocket (/api/v1/ws) ----------
+  // Só entra quem tem token válido com permissão de leitura. Só aceita {"tipo":"ping"}; o resto fecha a conexão.
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
+  const recusarUpgrade = (socket, status, texto) => {
+    socket.write(`HTTP/1.1 ${status} ${texto}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+    socket.destroy();
+  };
+  servidor.on('upgrade', (req, socket, head) => {
+    socket.on('error', () => {});
+    const ip = ipDe(req);
+    const rota = req.url.split('?')[0];
+    if (!redeLocal(req.socket.remoteAddress) || !hostsPermitidos().has(req.headers.host)) return recusarUpgrade(socket, 403, 'Forbidden');
+    if (Math.max(bloqueioAuth.restante(ip), bloqueioCodigo.restante(ip))) return recusarUpgrade(socket, 429, 'Too Many Requests');
+    if (!baldes.geralIp.tentar(ip).ok) return recusarUpgrade(socket, 429, 'Too Many Requests');
+    if (rota !== '/api/v1/ws' || String(req.headers.upgrade).toLowerCase() !== 'websocket') return recusarUpgrade(socket, 404, 'Not Found');
+    // navegador: a origem tem de ser a nossa página (impede outro site de abrir o canal)
+    if (req.headers.origin && req.headers.origin !== `https://${req.headers.host}`) {
+      aud('ws_recusado', { req, detalhe: 'origem' });
+      return recusarUpgrade(socket, 403, 'Forbidden');
+    }
+    const { ap, chute } = autenticar(req);
+    if (!ap || !ap.escopos.includes('ler')) {
+      if (chute) { aud('auth_falha', { req, detalhe: 'ws' }); if (bloqueioAuth.falha(ip)) aud('ip_bloqueado', { req, detalhe: 'credenciais inválidas demais' }); }
+      else audLimitado(`ws:${ip}`, 'ws_recusado', { req, ap, detalhe: ap ? 'sem permissão' : 'sem token' });
+      return recusarUpgrade(socket, ap ? 403 : 401, ap ? 'Forbidden' : 'Unauthorized');
+    }
+    if ([...sockets].filter((c) => c.ap.id === ap.id).length >= 4) return recusarUpgrade(socket, 429, 'Too Many Requests');
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      const c = { ws, ap, msgs: 0, invalidas: 0 };
+      sockets.add(c);
+      aud('ws_aberto', { req, ap });
+      const empurrar = () => {
+        const atual = banco.aparelhos.listar().find((a) => a.id === ap.id);
+        if (!atual || atual.expira < Date.now()) return ws.close(1008, 'revogado');
+        if (ws.readyState === 1) ws.send(JSON.stringify({ tipo: 'status', dados: montarStatus(atual) }));
+      };
+      const rel = setInterval(empurrar, 1000);
+      const cota = setInterval(() => { c.msgs = 0; }, 1000);
+      empurrar();
+      ws.on('message', (dado, binario) => {
+        c.msgs += 1;
+        if (c.msgs > 10) return ws.close(1008, 'rápido demais');
+        let m = null;
+        try { m = binario ? null : JSON.parse(dado.toString()); } catch {}
+        if (m?.tipo === 'ping' && Object.keys(m).length === 1) return ws.send('{"tipo":"pong"}');
+        c.invalidas += 1;
+        if (c.invalidas >= 3) { audLimitado(`wsmsg:${ap.id}`, 'ws_invalido', { req, ap }); ws.close(1008, 'mensagem inválida'); }
+      });
+      ws.on('close', () => { clearInterval(rel); clearInterval(cota); sockets.delete(c); });
+      ws.on('error', () => {});
     });
   });
   await new Promise((ok, falha) => {
@@ -260,8 +469,62 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     restaurarPainel() { config.painel = config.painel.personalizado ? { ...PADRAO, personalizado: config.painel.personalizado } : PADRAO; fs.writeFileSync(arqConfig, JSON.stringify(config, null, 2)); aoMudar(); },
     novoCodigo,
     codigoAtual,
-    aparelhos: () => aparelhos.map(({ desde, ip }) => ({ desde, ip })),
-    revogar() { aparelhos = []; pareamento = null; salvar(); aoMudar(); },
+    aparelhos: () => banco.aparelhos.listar().filter((a) => !a.revogado && a.expira > Date.now())
+      .map(({ id, nome, tipo, criado, ip, escopos, ultimoUso }) => ({ id, nome, tipo, desde: criado, ip, escopos, ultimoUso })),
+    revogar() {
+      const ids = banco.aparelhos.listar().filter((a) => !a.revogado).map((a) => a.id);
+      banco.aparelhos.revogarTodos();
+      pareamento = null;
+      if (pendente) { pendente = null; }
+      fecharSockets(ids);
+      aud('revogar_todos', { ip: 'pc' });
+      aoMudar();
+    },
+    revogarAparelho(id) {
+      if (typeof id !== 'string' || !/^[a-z0-9-]{1,40}$/i.test(id)) return false;
+      const ok = banco.aparelhos.revogar(id);
+      if (ok) { fecharSockets([id]); aud('revogar', { ip: 'pc', detalhe: id }); aoMudar(); }
+      return !!ok;
+    },
+    pendente() {
+      const p = pendenteAtual();
+      return p && p.estado === 'aguardando' ? { id: p.id, nome: p.nome, tipo: p.tipo, ip: p.ip, segundos: Math.max(0, Math.ceil((p.ate - Date.now()) / 1000)), escopos: ESCOPOS, padrao: ESCOPOS_PADRAO } : null;
+    },
+    aprovar(id, escopos) {
+      const p = pendenteAtual();
+      if (!p || p.estado !== 'aguardando' || p.id !== id) return false;
+      const lista = Array.isArray(escopos) && escopos.length ? escoposValidos(escopos) : ESCOPOS_PADRAO;
+      const token = novoToken();
+      const aparelhoId = crypto.randomBytes(6).toString('hex');
+      banco.aparelhos.inserir({ id: aparelhoId, nome: p.nome, tipo: p.tipo, hash: hash(token), escopos: lista, ip: p.ip });
+      p.token = token;
+      p.aparelhoId = aparelhoId;
+      p.estado = 'aprovado';
+      p.ate = Date.now() + 30_000;
+      aud('pareamento_aprovado', { ip: p.ip, detalhe: `${p.nome} [${lista.join(',')}]` });
+      aoMudar();
+      return true;
+    },
+    recusar(id) {
+      const p = pendenteAtual();
+      if (!p || p.estado !== 'aguardando' || p.id !== id) return false;
+      p.estado = 'recusado';
+      p.ate = Date.now() + 30_000;
+      aud('pareamento_recusado', { ip: p.ip, detalhe: p.nome });
+      aoMudar();
+      return true;
+    },
+    atividade: (n = 50) => banco.auditoria.recentes(n),
+    resumoSeguranca: () => ({ bloqueados: [...bloqueioAuth.bloqueados(), ...bloqueioCodigo.bloqueados()], aparelhos: banco.aparelhos.listar().filter((a) => !a.revogado).length, conectados: sockets.size }),
+    auditar: (evento, detalhe) => aud(evento, { ip: 'pc', detalhe }),
+    backupFazer: () => banco.backup.fazer(),
+    backupListar: () => banco.backup.listar(),
+    backupRestaurar(nome) {
+      const r = banco.backup.restaurar(nome);
+      fecharSockets();
+      aoMudar();
+      return r;
+    },
     emails: () => ({ modo: config.emails, ...lerEmails() }),
     bluetoothDiagnostico: diagnosticarBluetooth,
     emailsFontes: () => config.emailsFontes,
@@ -286,6 +549,11 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
       return true;
     },
     testarEmail: () => pedir({ c: 'testeEmail' }),
-    fechar() { pararEmails(); pararBluetooth(); servidor.close(); busca.close(); },
+    fechar() {
+      pararEmails(); pararBluetooth(); clearInterval(relogioPedido);
+      for (const c of sockets) c.ws.terminate();
+      wss.close(); servidor.close(); servidor.closeAllConnections?.(); busca.close();
+      try { banco.fechar(); } catch {}
+    },
   };
 }

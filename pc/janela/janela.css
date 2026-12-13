@@ -76,3 +76,8 @@ textarea { resize: vertical; min-height: 64px; }
 input[type=color] { width: 44px; height: 30px; padding: 0; border: 1px solid var(--linha); border-radius: 8px; background: none; cursor: pointer; }
 select { font: inherit; color: var(--texto); background: var(--noite); border: 1px solid var(--linha); border-radius: 8px; padding: 5px 8px; }
 #amostra { margin: 10px 0 4px; padding: 10px 12px; border-radius: 10px; background: var(--blocoCor); color: var(--textoPrev); font-size: 15px; }
+
+.alerta { border: 1px solid var(--alerta); }
+.escopos { display: grid; gap: 6px; margin: 10px 0; }
+.escopos label { display: flex; align-items: center; gap: 8px; }
+#aparelhos h2 { margin: 22px 0 6px; font-size: 15px; }

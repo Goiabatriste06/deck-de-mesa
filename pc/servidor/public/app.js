@@ -31,19 +31,51 @@ function mostrar(tela) {
   if (abriu) carregarAtalhos();
 }
 
+// Nome genérico, sem modelo do aparelho: o dono do PC vê isto na hora de aceitar.
+const nomeDoAparelho = () => (/Android/i.test(navigator.userAgent) ? 'Celular Android' : /iPhone|iPad/i.test(navigator.userAgent) ? 'iPhone ou iPad' : 'Navegador');
+const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
+let pareando = false;
+
+// Com o código certo o aparelho ainda não entra: o dono precisa aceitar no PC.
+async function aguardarAprovacao(espera, segundos) {
+  const limite = Date.now() + (segundos + 5) * 1000;
+  while (Date.now() < limite) {
+    $('aviso').textContent = 'Aguardando você aceitar este aparelho no PC…';
+    await dormir(1500);
+    try {
+      const r = await fetch('/api/parear/estado', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ espera }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.estado === 'aprovado') return true;
+      if (r.status === 403) { $('aviso').textContent = 'O pedido foi recusado no PC.'; return false; }
+      if (r.status === 404) { $('aviso').textContent = 'O pedido venceu. Gere um novo código no PC.'; return false; }
+      if (r.status === 429) await dormir(3000);
+    } catch { /* PC fora do ar por um instante: tenta de novo */ }
+  }
+  $('aviso').textContent = 'Ninguém aceitou a tempo. Gere um novo código no PC.';
+  return false;
+}
+
 async function parear(valor) {
+  if (pareando) return;
+  pareando = true;
   try {
     const r = await fetch('/api/parear', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ codigo: valor }),
+      body: JSON.stringify({ codigo: valor, nome: nomeDoAparelho(), tipo: /Android/i.test(navigator.userAgent) ? 'android' : 'web' }),
     });
     codigo = '';
     desenhar();
-    if (r.ok) { mostrar('painel'); atualizar(); }
-    else { mostrar('parear'); $('aviso').textContent = (await r.json()).erro; }
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 202) {
+      mostrar('parear');
+      if (await aguardarAprovacao(d.espera, d.segundos ?? 90)) { mostrar('painel'); atualizar(); }
+    } else if (r.ok) { mostrar('painel'); atualizar(); }
+    else { mostrar('parear'); $('aviso').textContent = d.erro ?? 'Não deu certo.'; }
   } catch {
     $('aviso').textContent = 'Sem conexão com o PC.';
+  } finally {
+    pareando = false;
   }
 }
 $('conectar').addEventListener('click', () => parear(codigo));
@@ -113,6 +145,17 @@ function aplicarPainel(p) {
 // ---------- telas (toque no menu ou arraste) ----------
 const PAGINAS = ['painel', 'emails', 'atalhos', 'espelho'];
 let espelhoAtivo = false;
+let permissoes = ['ler', 'midia', 'atalhos'];
+// Esconde o que este aparelho não pode usar (o PC recusa de qualquer forma).
+function aplicarPermissoes(lista) {
+  if (!Array.isArray(lista)) return;
+  permissoes = lista;
+  for (const [pag, esc] of [['atalhos', 'atalhos'], ['espelho', 'espelho']]) {
+    const b = document.querySelector(`[data-pagina="${pag}"]`);
+    if (b) b.hidden = !lista.includes(esc);
+  }
+  if (!lista.includes(pagina === 'atalhos' ? 'atalhos' : pagina === 'espelho' ? 'espelho' : 'ler')) irPara('painel');
+}
 let esperaEspelho = null;
 let pagina = 'painel';
 function irPara(nome) {
@@ -126,7 +169,7 @@ function irPara(nome) {
 let ciclo = 0;
 let quadroN = 0;
 function atualizarEspelho() {
-  const ver = pagina === 'espelho' && espelhoAtivo;
+  const ver = pagina === 'espelho' && espelhoAtivo && permissoes.includes('espelho');
   $('espelhoVazio').hidden = ver;
   $('tela').hidden = !ver;
   const img = $('tela');
@@ -566,6 +609,7 @@ async function atualizar() {
     preencherEmails(d.emails);
     preencherBluetooth(d.bluetooth);
     aplicarPainel(d.painel);
+    aplicarPermissoes(d.permissoes);
     if (espelhoAtivo !== Boolean(d.espelho?.ativo)) { espelhoAtivo = Boolean(d.espelho?.ativo); atualizarEspelho(); }
   } catch {
     if ($('parear').hidden) { mostrar('painel'); conexao(false); }
