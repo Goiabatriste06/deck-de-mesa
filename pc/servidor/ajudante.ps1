@@ -163,7 +163,10 @@ function Musica {
 # Mixer: volume de cada programa que esta tocando som
 function Mixer {
   $itens = @{}
-  foreach ($linha in [Deck]::Sessoes()) {
+  # sem placa de som (ou sem programa tocando) a lista simplesmente vem vazia
+  $linhas = @()
+  try { $linhas = [Deck]::Sessoes() } catch { return @() }
+  foreach ($linha in $linhas) {
     $partes = $linha.Split(';')
     $proc = Get-Process -Id ([int]$partes[0]) -ErrorAction SilentlyContinue
     if (-not $proc) { continue }
