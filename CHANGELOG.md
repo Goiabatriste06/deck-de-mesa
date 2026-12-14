@@ -1,5 +1,8 @@
 # Mudanças
 
+## 1.9.1
+- Arrastar a tela para o lado não troca mais de página: as telas só mudam ao tocar no menu. Assim dá para mexer nos controles deslizantes do mixer e do volume sem sair da tela.
+
 ## 1.9.0
 - Espelho da tela bem mais rápido: o celular agora recebe o vídeo ao vivo (WebRTC), direto do PC pela rede local, com cerca de 30 quadros por segundo e atraso bem menor. Se o vídeo ao vivo não abrir (por exemplo, firewall bloqueando), o app volta sozinho para as imagens de antes.
 - Segurança do vídeo ao vivo: só aparelhos pareados com a permissão Espelho conseguem abrir; a conexão é criptografada e a chave dela só passa pelo canal HTTPS autenticado; sem servidores externos (STUN/TURN), só endereços da rede local; no máximo 2 aparelhos assistindo; revogar o aparelho, vencer o acesso, parar o espelho ou trocar de janela derruba o vídeo na hora; tudo entra no registro de atividade.
