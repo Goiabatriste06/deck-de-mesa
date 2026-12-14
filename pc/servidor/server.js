@@ -11,6 +11,7 @@ import { iniciarControle, lerControle, pedir, executar, lerAtalhos, lerCapa, def
 import { diagnosticarBluetooth, iniciarBluetooth, lerBluetooth } from './bluetooth.js';
 import { validarPainel, PADRAO, TEMAS, BLOCOS, FONTES } from './painel.js';
 import { criarEspelho } from './espelho.js';
+import { validarSdp, SDP_MAX } from './sdp.js';
 import { abrirBanco, ESCOPOS, ESCOPOS_PADRAO, escoposValidos, VALIDADE_TOKEN } from './banco.js';
 import { criarLimitador, criarBloqueio } from './limites.js';
 import { WebSocketServer } from 'ws';
@@ -65,12 +66,12 @@ function responder(res, status, corpo, extra = {}) {
   res.end(JSON.stringify(corpo));
 }
 
-function lerJson(req) {
+function lerJson(req, max = 1024) {
   return new Promise((ok, falha) => {
     let texto = '';
     req.on('data', (p) => {
       texto += p;
-      if (texto.length > 1024) { falha(new Error('grande demais')); req.destroy(); }
+      if (texto.length > max) { falha(new Error('grande demais')); req.destroy(); }
     });
     req.on('end', () => { try { ok(JSON.parse(texto)); } catch (e) { falha(e); } });
     req.on('error', falha);
@@ -107,8 +108,8 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
   config.emailsFontes = fontesValidas(config.emailsFontes);
 
   // ---------- limites e bloqueio ----------
-  const cfg = { geralIp: [200, 100], geral: [60, 30], quadro: [80, 60], comando: [20, 10], pareamento: [10, 1 / 6], espera: [60, 2], falhasMax: 10, falhasCodigoMax: 8, ...ajustes };
-  const baldes = Object.fromEntries(['geralIp', 'geral', 'quadro', 'comando', 'pareamento', 'espera']
+  const cfg = { geralIp: [200, 100], geral: [60, 30], quadro: [80, 60], comando: [20, 10], rtc: [6, 0.2], pareamento: [10, 1 / 6], espera: [60, 2], falhasMax: 10, falhasCodigoMax: 8, ...ajustes };
+  const baldes = Object.fromEntries(['geralIp', 'geral', 'quadro', 'comando', 'rtc', 'pareamento', 'espera']
     .map((k) => [k, criarLimitador({ capacidade: cfg[k][0], porSegundo: cfg[k][1] })]));
   const bloqueioAuth = criarBloqueio({ maximo: cfg.falhasMax, janelaMs: 5 * 60_000, bloqueioMs: 15 * 60_000 });
   const bloqueioCodigo = criarBloqueio({ maximo: cfg.falhasCodigoMax, janelaMs: 10 * 60_000, bloqueioMs: 15 * 60_000 });
@@ -267,6 +268,48 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     responder(res, 200, { ok: true, estado: 'aprovado', token }, { 'Set-Cookie': cookieDe(token) });
   }
 
+  // ---------- vídeo ao vivo (WebRTC) ----------
+  // O celular manda a proposta (SDP) por aqui, já autenticado. Quem fala com o vídeo é o app do PC (ponte),
+  // este servidor só valida, limita e registra. A mídia segue criptografada (DTLS-SRTP) e a impressão digital
+  // dela viaja só por este canal HTTPS, então ninguém na rede consegue se encaixar no meio.
+  const LIMITE_RTC = 2;
+  const rtcAtivos = new Set();
+  let ponteRtc = null;
+  const encerrarRtc = (ids, motivo) => {
+    for (const id of [...rtcAtivos]) {
+      if (ids && !ids.includes(id)) continue;
+      rtcAtivos.delete(id);
+      try { ponteRtc?.encerrar(id); } catch {}
+      aud('rtc_encerrado', { ip: 'pc', detalhe: `${id} ${motivo}` });
+    }
+  };
+  async function rtcOferta(req, res) {
+    const ap = exigir(req, res, 'espelho', 'rtc');
+    if (!ap) return;
+    if (!pedidoDaPagina(req)) return responder(res, 403, { erro: 'Pedido recusado.' });
+    let corpo;
+    try { corpo = await lerJson(req, SDP_MAX + 512); } catch { return responder(res, 400, { erro: 'Pedido inválido.' }); }
+    const v = Object.keys(corpo ?? {}).length === 1 ? validarSdp(corpo.sdp, 'oferta') : { ok: false, motivo: 'campos' };
+    if (!v.ok) { audLimitado(`rtcruim:${ap.id}`, 'rtc_recusado', { req, ap, detalhe: v.motivo }); return responder(res, 400, { erro: 'Proposta inválida.' }); }
+    if (!ponteRtc || !espelho.ativo()) return responder(res, 409, { erro: 'Nenhuma janela sendo transmitida.' });
+    if (!rtcAtivos.has(ap.id) && rtcAtivos.size >= LIMITE_RTC) return responder(res, 429, { erro: 'Aparelhos demais assistindo.' });
+    let resposta;
+    try { resposta = await ponteRtc.oferta(ap.id, v.sdp); } catch { resposta = null; }
+    const r = resposta ? validarSdp(resposta, 'resposta') : { ok: false };
+    if (!r.ok) return responder(res, 503, { erro: 'Vídeo ao vivo indisponível agora.' });
+    rtcAtivos.add(ap.id);
+    aud('rtc_conectado', { req, ap });
+    aoMudar();
+    responder(res, 200, { ok: true, sdp: r.sdp });
+  }
+
+  // aparelho vencido ou sem a permissão de espelho perde o vídeo, mesmo com a conexão aberta
+  const relogioRtc = setInterval(() => {
+    const bons = new Set(banco.aparelhos.listar().filter((a) => !a.revogado && a.expira > Date.now() && a.escopos.includes('espelho')).map((a) => a.id));
+    const caiu = [...rtcAtivos].filter((id) => !bons.has(id));
+    if (caiu.length) encerrarRtc(caiu, 'sem acesso');
+  }, 5000);
+
   const ESCOPO_ROTA = { '/api/atalho': 'atalhos', '/api/outlook': 'atalhos', '/api/midia': 'midia', '/api/volume': 'midia', '/api/mixer': 'midia' };
   async function comando(req, res, rota) {
     const ap = exigir(req, res, ESCOPO_ROTA[rota], 'comando');
@@ -329,9 +372,10 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     const g = baldes.geralIp.tentar(ip);
     if (!g.ok) return responder(res, 429, { erro: 'Pedidos demais. Espere um pouco.' }, { 'Retry-After': String(g.espera) });
     if (req.url.length > 300) return responder(res, 414, { erro: 'Endereço longo demais.' });
-    if (Number(req.headers['content-length'] ?? 0) > 1024) return responder(res, 413, { erro: 'Pedido grande demais.' });
-
     const rota = req.url.split('?')[0];
+    // só a proposta do vídeo ao vivo precisa de mais que 1 KB
+    const limiteCorpo = rota === '/api/espelho/rtc' ? SDP_MAX + 512 : 1024;
+    if (Number(req.headers['content-length'] ?? 0) > limiteCorpo) return responder(res, 413, { erro: 'Pedido grande demais.' });
     if (req.method === 'GET' && Object.hasOwn(arquivos, rota)) {
       const [nome, tipo] = arquivos[rota];
       res.writeHead(200, { ...cabecalhos, 'Content-Type': tipo });
@@ -339,6 +383,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     }
     if (req.method === 'POST' && rota === '/api/parear') return parear(req, res);
     if (req.method === 'POST' && rota === '/api/parear/estado') return estadoPedido(req, res);
+    if (req.method === 'POST' && rota === '/api/espelho/rtc') return rtcOferta(req, res);
     if (req.method === 'POST' && Object.hasOwn(ESCOPO_ROTA, rota)) return comando(req, res, rota);
 
     if (req.method === 'GET') {
@@ -483,13 +528,14 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
       pareamento = null;
       if (pendente) { pendente = null; }
       fecharSockets(ids);
+      encerrarRtc(null, 'revogado');
       aud('revogar_todos', { ip: 'pc' });
       aoMudar();
     },
     revogarAparelho(id) {
       if (typeof id !== 'string' || !/^[a-z0-9-]{1,40}$/i.test(id)) return false;
       const ok = banco.aparelhos.revogar(id);
-      if (ok) { fecharSockets([id]); aud('revogar', { ip: 'pc', detalhe: id }); aoMudar(); }
+      if (ok) { fecharSockets([id]); encerrarRtc([id], 'revogado'); aud('revogar', { ip: 'pc', detalhe: id }); aoMudar(); }
       return !!ok;
     },
     pendente() {
@@ -528,9 +574,14 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     backupRestaurar(nome) {
       const r = banco.backup.restaurar(nome);
       fecharSockets();
+      encerrarRtc(null, 'backup');
       aoMudar();
       return r;
     },
+    definirRtc(ponte) { ponteRtc = ponte; },
+    rtcFim(id) { if (rtcAtivos.delete(id)) { aud('rtc_encerrado', { ip: 'pc', detalhe: `${id} fim` }); aoMudar(); } },
+    rtcTodosFim() { encerrarRtc(null, 'transmissão parada'); },
+    rtcAtivos: () => rtcAtivos.size,
     emails: () => ({ modo: config.emails, ...lerEmails() }),
     bluetoothDiagnostico: diagnosticarBluetooth,
     emailsFontes: () => config.emailsFontes,
@@ -556,7 +607,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     },
     testarEmail: () => pedir({ c: 'testeEmail' }),
     fechar() {
-      pararEmails(); pararBluetooth(); clearInterval(relogioPedido);
+      pararEmails(); pararBluetooth(); clearInterval(relogioPedido); clearInterval(relogioRtc);
       for (const c of sockets) c.ws.terminate();
       wss.close(); servidor.close(); servidor.closeAllConnections?.(); busca.close();
       try { banco.fechar(); } catch {}

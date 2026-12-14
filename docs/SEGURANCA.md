@@ -31,6 +31,14 @@ Este documento explica o que o Deck protege, como e por quê. Nada aqui depende 
 - WebSocket (`/api/v1/ws`): exige chave com permissão `ler`, confere a origem, aceita só `{"tipo":"ping"}`, limita tamanho e taxa, fecha ao revogar.
 - O app avisa se estiver rodando como administrador (não precisa).
 
+## Espelho ao vivo (WebRTC)
+- O celular manda a proposta de conexão (SDP) para `POST /api/espelho/rtc`, já autenticado, com a permissão `espelho`, limite de pedidos e a mesma checagem de origem das outras ações. Só essa rota aceita corpo maior que 1 KB (até cerca de 8 KB).
+- O SDP é validado linha a linha (`servidor/sdp.js`): exatamente uma mídia de vídeo, criptografada (DTLS-SRTP), sem áudio e sem canal de dados; o celular só recebe e o PC só envia. Candidatos de conexão que não sejam `host` em endereço da rede local (10.x, 172.16-31.x, 192.168.x, 169.254.x, 100.64.x, IPv6 local ou nomes `.local`) são removidos, na ida e na volta.
+- Sem servidores STUN/TURN: nada sai da rede local. A impressão digital do certificado da mídia só viaja pelo HTTPS autenticado, então outro aparelho na rede não consegue entrar no meio nem assistir.
+- No máximo 2 aparelhos assistindo; o mesmo aparelho só mantém uma conexão. A conexão é encerrada ao revogar o aparelho, vencer o acesso, perder a permissão, restaurar backup, parar o espelho ou cair para o modo alternativo. Eventos `rtc_conectado`, `rtc_encerrado` e `rtc_recusado` no registro, sem guardar o SDP.
+- Testes: `teste/webrtc.test.js` (validação, permissões, limites, revogação) e um teste de ponta a ponta com o Electron real enviando e um Chromium recebendo.
+- Limite conhecido: o vídeo ao vivo usa portas UDP; se o firewall do Windows bloquear, o app usa o modo de imagens (mais lento).
+
 ## Registro de atividade
 Guarda 90 dias: códigos gerados, pedidos, aprovações, recusas, falhas de autenticação, bloqueios, ações executadas, espelho ligado. Nunca guarda código de pareamento, chave ou senha. Aparece na aba Aparelhos.
 

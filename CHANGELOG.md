@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.9.0
+- Espelho da tela bem mais rápido: o celular agora recebe o vídeo ao vivo (WebRTC), direto do PC pela rede local, com cerca de 30 quadros por segundo e atraso bem menor. Se o vídeo ao vivo não abrir (por exemplo, firewall bloqueando), o app volta sozinho para as imagens de antes.
+- Segurança do vídeo ao vivo: só aparelhos pareados com a permissão Espelho conseguem abrir; a conexão é criptografada e a chave dela só passa pelo canal HTTPS autenticado; sem servidores externos (STUN/TURN), só endereços da rede local; no máximo 2 aparelhos assistindo; revogar o aparelho, vencer o acesso, parar o espelho ou trocar de janela derruba o vídeo na hora; tudo entra no registro de atividade.
+
 ## 1.8.0
 - Jogos: novos botões Modo jogo (abre a Steam e deixa o microfone ativo, sem mexer na sua música), Steam, Roblox e Fechar jogo. O botão Fechar jogo mostra qual jogo está aberto e há quanto tempo, e fecha só jogos da biblioteca da Steam ou o Roblox, nunca outros programas nem a própria Steam. Pede toque duplo para confirmar.
 - Mixer: nova tela no celular com o volume de cada programa que está tocando som (Spotify, navegador, jogo).
