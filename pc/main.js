@@ -11,7 +11,10 @@ let janela = null;
 let bandeja = null;
 let servidor = null;
 let saindo = false;
+app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns'); // o celular precisa do IP real do PC, não de um nome .local
 let captura = null;
+let rtcN = 0;
+const rtcEsperando = new Map();
 let espelhoAviso = '';
 let espelhoFonte = null;
 let espelhoModo = 'video';
@@ -106,6 +109,7 @@ function usarModoAlternativo(motivo) {
   const c = captura;
   captura = null;
   if (c && !c.isDestroyed()) { c.removeAllListeners('closed'); c.destroy(); }
+  servidor?.rtcTodosFim();
   espelhoModo = 'alternativo';
   espelhoAviso = 'alternativo';
   if (motivo) espelhoErro = '';
@@ -125,6 +129,8 @@ function pararEspelho() {
   espelhando = null;
   espelhoAviso = '';
   if (c && !c.isDestroyed()) c.destroy();
+  servidor?.rtcTodosFim();
+  for (const [n, p] of rtcEsperando) { clearTimeout(p.t); p.falha(new Error('parou')); rtcEsperando.delete(n); }
   servidor?.espelho.parar();
 }
 
@@ -190,6 +196,27 @@ app.whenReady().then(async () => {
   handle('espelhoJanelas', async () => (await janelasAbertas()).map((f) => ({ id: f.id, nome: f.name, miniatura: f.thumbnail.toDataURL() })));
   handle('espelhoIniciar', async (_e, id) => { await iniciarEspelho(id); return estado(); });
   handle('espelhoParar', () => { pararEspelho(); return estado(); });
+  servidor.definirRtc({
+    oferta: (id, sdp) => new Promise((ok, falha) => {
+      if (!captura || captura.isDestroyed() || espelhoModo !== 'video') return falha(new Error('sem captura'));
+      const n = (rtcN += 1);
+      const t = setTimeout(() => { rtcEsperando.delete(n); falha(new Error('tempo')); }, 8000);
+      rtcEsperando.set(n, { ok, falha, t, wc: captura.webContents });
+      captura.webContents.send('rtc:oferta', { n, id, sdp });
+    }),
+    encerrar: (id) => { if (captura && !captura.isDestroyed()) captura.webContents.send('rtc:encerrar', { id }); },
+  });
+  ipcMain.on('rtcResposta', (e, m) => {
+    const p = rtcEsperando.get(m?.n);
+    if (!p || e.sender !== p.wc) return;
+    rtcEsperando.delete(m.n);
+    clearTimeout(p.t);
+    if (typeof m.sdp === 'string' && m.sdp && !m.erro) p.ok(m.sdp);
+    else p.falha(new Error('recusado'));
+  });
+  ipcMain.on('rtcFim', (e, id) => {
+    if (captura && e.sender === captura.webContents && typeof id === 'string' && id.length <= 40) servidor.rtcFim(id);
+  });
   ipcMain.on('quadro', (e, dados) => {
     if (captura && e.sender === captura.webContents && dados instanceof ArrayBuffer) servidor.espelho.quadro(Buffer.from(dados));
   });

@@ -169,10 +169,55 @@ function irPara(nome) {
 // (alguns WebViews não mostram esse tipo de vídeo), passa a pedir um quadro de cada vez.
 let ciclo = 0;
 let quadroN = 0;
+let rtcPc = null;
+function fecharRtc() {
+  if (rtcPc) { try { rtcPc.close(); } catch {} rtcPc = null; }
+  const v = $('telaVideo');
+  v.onplaying = null;
+  v.srcObject = null;
+  v.hidden = true;
+}
+function esperarIce(pc) {
+  return new Promise((ok) => {
+    if (pc.iceGatheringState === 'complete') return ok();
+    const ver = () => { if (pc.iceGatheringState === 'complete') { pc.removeEventListener('icegatheringstatechange', ver); ok(); } };
+    pc.addEventListener('icegatheringstatechange', ver);
+    setTimeout(ok, 1500);
+  });
+}
+// Vídeo ao vivo (WebRTC, bem mais rápido). Sem servidores externos: conexão direta com o PC, na rede local.
+// Devolve uma promessa que só resolve quando o vídeo realmente começou a tocar.
+async function abrirRtc(vivo, aoCair) {
+  if (typeof RTCPeerConnection !== 'function') throw new Error('sem WebRTC');
+  const pc = (rtcPc = new RTCPeerConnection({ iceServers: [], bundlePolicy: 'max-bundle' }));
+  const video = $('telaVideo');
+  pc.addTransceiver('video', { direction: 'recvonly' });
+  let tocou = false;
+  const comecou = new Promise((ok, falha) => {
+    pc.ontrack = (e) => { video.srcObject = e.streams[0] ?? new MediaStream([e.track]); video.play().catch(() => {}); };
+    video.onplaying = () => { tocou = true; ok(); };
+    pc.onconnectionstatechange = () => {
+      if (!['failed', 'closed', 'disconnected'].includes(pc.connectionState)) return;
+      if (tocou) { if (vivo() && rtcPc === pc) aoCair(); } else falha(new Error('caiu'));
+    };
+    setTimeout(() => falha(new Error('tempo')), 6000);
+  });
+  await pc.setLocalDescription(await pc.createOffer());
+  await esperarIce(pc);
+  const r = await fetch('/api/espelho/rtc', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sdp: pc.localDescription.sdp }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error(`rtc ${r.status}`);
+  await pc.setRemoteDescription({ type: 'answer', sdp: (await r.json()).sdp });
+  await comecou;
+}
 function atualizarEspelho() {
   const ver = pagina === 'espelho' && espelhoAtivo && permissoes.includes('espelho');
   $('espelhoVazio').hidden = ver;
-  $('tela').hidden = !ver;
+  if (!ver) { $('tela').hidden = true; $('telaVideo').hidden = true; }
   const img = $('tela');
   if (ver && !ciclo) {
     const meu = (ciclo = Date.now());
@@ -184,17 +229,26 @@ function atualizarEspelho() {
       img.onerror = () => { setTimeout(pedir, 600); };
       pedir();
     };
-    img.onload = () => { recebeu = true; $('espelhoEspera').hidden = true; };
-    img.onerror = () => { if (vivo() && !recebeu) porQuadros(); };
-    img.src = '/api/espelho';
-    clearTimeout(esperaEspelho);
-    esperaEspelho = setTimeout(() => {
-      if (!vivo() || recebeu) return;
-      porQuadros();
-      esperaEspelho = setTimeout(() => { if (vivo() && !recebeu) $('espelhoEspera').hidden = false; }, 4000);
-    }, 3000);
+    const legado = () => {
+      fecharRtc();
+      img.hidden = false;
+      img.onload = () => { recebeu = true; $('espelhoEspera').hidden = true; };
+      img.onerror = () => { if (vivo() && !recebeu) porQuadros(); };
+      img.src = '/api/espelho';
+      clearTimeout(esperaEspelho);
+      esperaEspelho = setTimeout(() => {
+        if (!vivo() || recebeu) return;
+        porQuadros();
+        esperaEspelho = setTimeout(() => { if (vivo() && !recebeu) $('espelhoEspera').hidden = false; }, 4000);
+      }, 3000);
+    };
+    // primeiro tenta o vídeo ao vivo; se não der, cai para as imagens de sempre
+    img.hidden = true;
+    abrirRtc(vivo, () => { if (vivo()) { recebeu = false; legado(); } })
+      .then(() => { if (!vivo()) return fecharRtc(); $('telaVideo').hidden = false; recebeu = true; $('espelhoEspera').hidden = true; })
+      .catch((e) => { console.warn('vídeo ao vivo indisponível:', e?.message); if (vivo()) legado(); else fecharRtc(); });
   }
-  if (!ver && ciclo) { ciclo = 0; img.onload = null; img.onerror = null; img.removeAttribute('src'); clearTimeout(esperaEspelho); }
+  if (!ver && ciclo) { fecharRtc(); ciclo = 0; img.onload = null; img.onerror = null; img.removeAttribute('src'); clearTimeout(esperaEspelho); }
   if (!ver) $('espelhoEspera').hidden = true;
 }
 
