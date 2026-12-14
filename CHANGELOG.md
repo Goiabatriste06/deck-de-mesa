@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.8.0
+- Jogos: novos botões Modo jogo (abre a Steam e deixa o microfone ativo, sem mexer na sua música), Steam, Roblox e Fechar jogo. O botão Fechar jogo mostra qual jogo está aberto e há quanto tempo, e fecha só jogos da biblioteca da Steam ou o Roblox, nunca outros programas nem a própria Steam. Pede toque duplo para confirmar.
+- Mixer: nova tela no celular com o volume de cada programa que está tocando som (Spotify, navegador, jogo).
+- Música: botões de voltar e avançar 10 segundos no player (funcionam quando o player do Windows permite, como Spotify e vídeos no navegador).
+- Segurança: o mixer só aceita nomes de programa simples e valores de 0 a 100, exige a permissão de mídia e entra no registro de atividade.
+
 ## 1.7.0
 - Atalhos em sequência: passos com espera entre eles (ex.: abrir o Teams, esperar 2 segundos, abrir o e-mail). A sequência roda no PC e o celular não fica esperando.
 - Texto pronto: um botão que cola uma resposta ou assinatura onde o cursor estiver (copia o texto e aperta Ctrl+V).

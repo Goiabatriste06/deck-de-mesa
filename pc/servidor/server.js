@@ -267,7 +267,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     responder(res, 200, { ok: true, estado: 'aprovado', token }, { 'Set-Cookie': cookieDe(token) });
   }
 
-  const ESCOPO_ROTA = { '/api/atalho': 'atalhos', '/api/outlook': 'atalhos', '/api/midia': 'midia', '/api/volume': 'midia' };
+  const ESCOPO_ROTA = { '/api/atalho': 'atalhos', '/api/outlook': 'atalhos', '/api/midia': 'midia', '/api/volume': 'midia', '/api/mixer': 'midia' };
   async function comando(req, res, rota) {
     const ap = exigir(req, res, ESCOPO_ROTA[rota], 'comando');
     if (!ap) return;
@@ -285,6 +285,12 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     } else if (rota === '/api/midia' && ['playpause', 'proxima', 'anterior'].includes(corpo?.acao)) {
       detalhe = `midia ${corpo.acao}`;
       r = await pedir({ c: 'midia', acao: corpo.acao });
+    } else if (rota === '/api/midia' && ['voltar10', 'avancar10'].includes(corpo?.acao)) {
+      detalhe = `midia ${corpo.acao}`;
+      r = await pedir({ c: 'pular', seg: corpo.acao === 'voltar10' ? -10 : 10 });
+    } else if (rota === '/api/mixer' && typeof corpo?.app === 'string' && /^[a-z0-9 ._-]{1,40}$/i.test(corpo.app) && Number.isInteger(corpo?.valor) && corpo.valor >= 0 && corpo.valor <= 100) {
+      detalhe = `mixer ${corpo.app} ${corpo.valor}`;
+      r = await pedir({ c: 'mixerdef', app: corpo.app, valor: corpo.valor });
     } else if (rota === '/api/volume' && Number.isInteger(corpo?.valor) && corpo.valor >= 0 && corpo.valor <= 100) {
       detalhe = `volume ${corpo.valor}`;
       r = await pedir({ c: 'volume', valor: corpo.valor });

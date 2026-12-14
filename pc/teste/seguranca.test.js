@@ -109,6 +109,13 @@ assert.equal((await chamar('/api/midia', { metodo: 'POST', corpo: { acao: ['play
 assert.equal((await chamar('/api/volume', { metodo: 'POST', corpo: { valor: '50; calc.exe' }, ...dono })).status, 400);
 assert.equal((await chamar('/api/volume', { metodo: 'POST', corpo: { valor: 50.5 }, ...dono })).status, 400);
 assert.equal((await chamar('/api/volume', { metodo: 'POST', corpo: { valor: -1 }, ...dono })).status, 400);
+for (const corpo of [{ app: 'spotify; calc', valor: 50 }, { app: '*', valor: 50 }, { app: '..\\x', valor: 50 }, { app: 'spotify', valor: 101 }, { app: 'spotify', valor: '50' }, { app: 'a'.repeat(41), valor: 5 }, { app: ['spotify'], valor: 5 }, {}]) {
+  assert.equal((await chamar('/api/mixer', { metodo: 'POST', corpo, ...dono })).status, 400, `mixer ${JSON.stringify(corpo)}`);
+}
+assert.equal((await chamar('/api/mixer', { metodo: 'POST', corpo: { app: 'spotify', valor: 40 }, ...auth(leitor) })).status, 403, 'mixer exige permissão de mídia');
+assert.equal((await chamar('/api/mixer', { metodo: 'POST', corpo: { app: 'spotify', valor: 40 } })).status, 401);
+assert.ok([200, 500].includes((await chamar('/api/mixer', { metodo: 'POST', corpo: { app: 'spotify', valor: 40 }, ...dono })).status), 'pedido válido chega ao helper');
+assert.equal((await chamar('/api/midia', { metodo: 'POST', corpo: { acao: 'avancar99' }, ...dono })).status, 400);
 assert.equal((await chamar('/api/atalho', { metodo: 'POST', bruto: JSON.stringify({ id: 'print' }), headers: { ...dono.headers, 'content-type': 'text/plain' } })).status, 403, 'só JSON');
 assert.equal((await chamar('/api/atalho', { metodo: 'POST', corpo: { id: 'print' }, headers: { ...dono.headers, origin: 'https://outro.example' } })).status, 403, 'origem de outro site');
 assert.equal((await chamar('/api/status' + '?a=' + 'x'.repeat(400), dono)).status, 414, 'endereço longo');

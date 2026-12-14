@@ -143,18 +143,19 @@ function aplicarPainel(p) {
 }
 
 // ---------- telas (toque no menu ou arraste) ----------
-const PAGINAS = ['painel', 'emails', 'atalhos', 'espelho'];
+const PAGINAS = ['painel', 'emails', 'atalhos', 'mixer', 'espelho'];
+const ESCOPO_PAGINA = { painel: 'ler', emails: 'ler', atalhos: 'atalhos', mixer: 'midia', espelho: 'espelho' };
 let espelhoAtivo = false;
 let permissoes = ['ler', 'midia', 'atalhos'];
 // Esconde o que este aparelho não pode usar (o PC recusa de qualquer forma).
 function aplicarPermissoes(lista) {
   if (!Array.isArray(lista)) return;
   permissoes = lista;
-  for (const [pag, esc] of [['atalhos', 'atalhos'], ['espelho', 'espelho']]) {
+  for (const [pag, esc] of [['atalhos', 'atalhos'], ['espelho', 'espelho'], ['mixer', 'midia']]) {
     const b = document.querySelector(`[data-pagina="${pag}"]`);
     if (b) b.hidden = !lista.includes(esc);
   }
-  if (!lista.includes(pagina === 'atalhos' ? 'atalhos' : pagina === 'espelho' ? 'espelho' : 'ler')) irPara('painel');
+  if (!lista.includes(ESCOPO_PAGINA[pagina] ?? 'ler')) irPara('painel');
 }
 let esperaEspelho = null;
 let pagina = 'painel';
@@ -217,6 +218,51 @@ $('app').addEventListener('touchend', (e) => {
   }
   toque = null;
 }, { passive: true });
+
+
+// ---------- mixer: volume de cada programa ----------
+const NOMES_APP = { spotify: 'Spotify', chrome: 'Chrome', msedge: 'Edge', opera: 'Opera', firefox: 'Firefox', discord: 'Discord', robloxplayerbeta: 'Roblox', steam: 'Steam', steamwebhelper: 'Steam', vlc: 'VLC' };
+let marcaMixer = '';
+let mexendoMixer = 0;
+function preencherMixer(lista = []) {
+  $('mixerVazio').hidden = lista.length > 0;
+  const marca = lista.map((x) => x.nome).join('|');
+  if (marca !== marcaMixer) {
+    marcaMixer = marca;
+    $('mixerLista').replaceChildren(...lista.map((x) => {
+      const linha = document.createElement('div');
+      linha.className = 'mix';
+      linha.dataset.app = x.nome;
+      const nome = document.createElement('div');
+      nome.className = 'nome';
+      nome.textContent = NOMES_APP[x.nome] ?? x.nome.charAt(0).toUpperCase() + x.nome.slice(1);
+      const barra = document.createElement('input');
+      barra.type = 'range'; barra.min = '0'; barra.max = '100';
+      barra.setAttribute('aria-label', `Volume de ${nome.textContent}`);
+      const valor = document.createElement('div');
+      valor.className = 'valor';
+      let espera = 0;
+      const mostrarValor = () => { barra.style.setProperty('--v', `${barra.value}%`); valor.textContent = barra.value; };
+      barra.addEventListener('input', () => {
+        mexendoMixer = Date.now();
+        mostrarValor();
+        clearTimeout(espera);
+        espera = setTimeout(() => enviar('/api/mixer', { app: x.nome, valor: Number(barra.value) }), 120);
+      });
+      barra.addEventListener('change', () => { mexendoMixer = Date.now(); });
+      linha.append(nome, barra, valor);
+      return linha;
+    }));
+  }
+  if (Date.now() - mexendoMixer < 2500) return;
+  for (const x of lista) {
+    const barra = $('mixerLista').querySelector(`[data-app="${CSS.escape(x.nome)}"] input`);
+    if (!barra) continue;
+    barra.value = String(x.vol);
+    barra.style.setProperty('--v', `${x.vol}%`);
+    barra.parentElement.querySelector('.valor').textContent = x.vol;
+  }
+}
 
 // ---------- bateria dos aparelhos Bluetooth ----------
 const ARQUIVOS_BT = { controle: 'png', fone: 'png', mouse: 'png', caixa: 'png', teclado: 'svg', bluetooth: 'svg' };
@@ -368,6 +414,10 @@ const ICONES = {
   spotify: 'M9 18V5l11-2v13M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM17 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
   audio: 'M4 15v-3a8 8 0 0 1 16 0v3M4 15h4v6H6a2 2 0 0 1-2-2zM20 15h-4v6h2a2 2 0 0 0 2-2z',
+  jogar: 'M7 8h10a4 4 0 0 1 4 4v1a3 3 0 0 1-5.2 2l-1-1.2h-5.6l-1 1.2A3 3 0 0 1 3 13v-1a4 4 0 0 1 4-4zM8 10.5v3M6.5 12h3M16 11.5h.01M18 13h.01',
+  steam: 'M7 8h10a4 4 0 0 1 4 4v1a3 3 0 0 1-5.2 2l-1-1.2h-5.6l-1 1.2A3 3 0 0 1 3 13v-1a4 4 0 0 1 4-4zM8 10.5v3M6.5 12h3M16 11.5h.01M18 13h.01',
+  roblox: 'M5 5l10-2 4 14-10 2zM10 10l3-.6.6 3-3 .6z',
+  fecharjogo: 'M6 6l12 12M18 6L6 18',
   bloquear: 'M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM8 11V7a4 4 0 0 1 8 0v4',
 };
 
@@ -379,6 +429,8 @@ function guardarFoco(v) {
   try { localStorage.setItem('fimFoco', String(v)); } catch {}
 }
 let botoes = [];
+let jogoAtual = null;
+const duracao = (ms) => { const m = Math.max(0, Math.floor(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${m} min`; };
 let pastaAberta = null;
 const ICONE_PASTA = 'M3 6h7l2 2h9v11H3z';
 const ICONE_LINK = 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1';
@@ -388,6 +440,7 @@ const GRUPOS = [
   ['Capturar', '', ['print', 'gravar', 'bug', 'anonima']],
   ['Reunião', '', ['reuniao', 'mic', 'audio', 'teams']],
   ['Rotina', '', ['dia', 'foco', 'spotify', 'bloquear']],
+  ['Jogos', '', ['jogar', 'steam', 'roblox', 'fecharjogo']],
 ];
 
 function rotular() {
@@ -395,6 +448,10 @@ function rotular() {
     if (a.tipo === 'mic') {
       texto.textContent = micMudo ? 'Mic mutado' : a.nome;
       b.classList.toggle('alerta', micMudo);
+    }
+    if (a.tipo === 'fecharjogo') {
+      texto.textContent = jogoAtual ? `Fechar ${jogoAtual.nome.slice(0, 18)} · ${duracao(Date.now() - jogoAtual.desde)}` : 'Fechar jogo';
+      b.style.opacity = jogoAtual ? '' : '0.5';
     }
     if (a.tipo === 'foco') {
       const falta = Math.max(0, Math.ceil((fimFoco - Date.now()) / 1000));
@@ -469,6 +526,7 @@ async function carregarAtalhos() {
         return rotular();
       }
       if (a.tipo === 'pasta') { pastaAberta = a.id; return desenharAtalhos(); }
+      if (a.tipo === 'fecharjogo' && !jogoAtual) return recado('Nenhum jogo aberto agora.');
       if (a.confirmar && Date.now() - armado > 3000) {
         armado = Date.now();
         b.classList.add('alerta');
@@ -640,6 +698,9 @@ async function atualizar() {
     $('statusTexto').textContent = d.micMudo ? `${d.pc} conectado, microfone mutado` : `${d.pc} conectado`;
     preencher(d);
     preencherControle(d);
+    jogoAtual = d.jogo ?? null;
+    preencherMixer(d.mixer);
+    rotular();
     preencherEmails(d.emails);
     preencherBluetooth(d.bluetooth);
     aplicarPainel(d.painel);

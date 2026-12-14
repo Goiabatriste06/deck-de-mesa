@@ -78,7 +78,7 @@ assert.equal((await chamar('/api/parear/estado', { metodo: 'POST', corpo: { espe
 assert.equal((await chamar('/api/status', { headers: { cookie } })).status, 200);
 assert.equal((await chamar('/api/status', { headers: { cookie, host: 'outro.example' } })).status, 403);
 const lista = await chamar('/api/atalhos', { headers: { cookie } });
-assert.equal(JSON.parse(lista.texto).length, 12);
+assert.equal(JSON.parse(lista.texto).length, 16);
 assert.ok(Array.isArray(JSON.parse((await chamar('/api/status', { headers: { cookie } })).texto).bluetooth));
 assert.equal(JSON.parse(lista.texto).find((a) => a.id === 'bug').nome, 'Obsidian');
 assert.ok(!/alvo|teclas|passos/.test(lista.texto), 'comandos não vão para o celular');
@@ -208,6 +208,15 @@ if (process.platform === 'win32') {
   assert.equal(estado.ok, true, estado.erro);
   const capa = await pedir({ c: 'capa' });
   assert.equal(capa.ok, true, capa.erro);
+  const jogos = await pedir({ c: 'jogo' });
+  assert.equal(jogos.ok, true, jogos.erro);
+  assert.ok('jogo' in jogos, 'o helper informa o jogo atual (ou nenhum)');
+  const mix = await pedir({ c: 'mixer' });
+  assert.equal(mix.ok, true, mix.erro);
+  assert.ok(Array.isArray(mix.mixer), 'mixer devolve uma lista');
+  assert.equal((await pedir({ c: 'mixerdef', app: 'programa-que-nao-existe', valor: 10 })).ok, false);
+  const fechar = await pedir({ c: 'fecharjogo' });
+  if (jogos.jogo === null) { assert.equal(fechar.ok, false); assert.match(fechar.erro, /Nenhum jogo/); }
   console.log('ajudante do Windows respondeu:', JSON.stringify(estado));
 
   // caminho real do e-mail: o Windows mostra a notificação de teste e o app consegue lê-la
