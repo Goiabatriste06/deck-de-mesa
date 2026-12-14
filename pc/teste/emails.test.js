@@ -67,6 +67,7 @@ fs.writeFileSync(path.join(velha, 'atalhos.json'), JSON.stringify([
 ]));
 definirPasta(velha);
 const migrados = lerAtalhos();
-assert.deepEqual(migrados.map((a) => [a.id, a.nome, a.alvo]), [['bug', 'Obsidian', 'obsidian://open'], ['teams', 'Meu Teams', 'msteams:']]);
+assert.deepEqual(migrados.slice(0, 2).map((a) => [a.id, a.nome, a.alvo]), [['bug', 'Obsidian', 'obsidian://open'], ['teams', 'Meu Teams', 'msteams:']]);
+assert.deepEqual(migrados.slice(2).map((a) => a.id), ['jogar', 'steam', 'roblox', 'fecharjogo'], 'botões de jogo entram no fim, sem mexer no resto');
 fs.rmSync(velha, { recursive: true, force: true });
 console.log('atalhos: migração ok');

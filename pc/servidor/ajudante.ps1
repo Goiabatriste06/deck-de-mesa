@@ -26,6 +26,39 @@ interface IMMDeviceEnumerator {
   int EnumAudioEndpoints(int flow, int mask, out IntPtr devices);
   int GetDefaultAudioEndpoint(int flow, int role, out IMMDevice device);
 }
+[Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface ISimpleAudioVolume {
+  int SetMasterVolume(float v, ref Guid ctx); int GetMasterVolume(out float v);
+  int SetMute([MarshalAs(UnmanagedType.Bool)] bool m, ref Guid ctx); int GetMute([MarshalAs(UnmanagedType.Bool)] out bool m);
+}
+[Guid("bfb7ff88-7239-4fc9-8fa2-07c950be9c6d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IAudioSessionControl2 {
+  int GetState(out int s);
+  int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string n);
+  int SetDisplayName([MarshalAs(UnmanagedType.LPWStr)] string n, ref Guid ctx);
+  int GetIconPath([MarshalAs(UnmanagedType.LPWStr)] out string p);
+  int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string p, ref Guid ctx);
+  int GetGroupingParam(out Guid g);
+  int SetGroupingParam(ref Guid g, ref Guid ctx);
+  int RegisterAudioSessionNotification(IntPtr n);
+  int UnregisterAudioSessionNotification(IntPtr n);
+  int GetSessionIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string s);
+  int GetSessionInstanceIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string s);
+  int GetProcessId(out uint pid);
+  int IsSystemSoundsSession();
+  int SetDuckingPreference([MarshalAs(UnmanagedType.Bool)] bool o);
+}
+[Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IAudioSessionEnumerator {
+  int GetCount(out int n);
+  int GetSession(int i, out IAudioSessionControl2 s);
+}
+[Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IAudioSessionManager2 {
+  int GetAudioSessionControl(IntPtr a, int f, out IntPtr c);
+  int GetSimpleAudioVolume(IntPtr a, int f, out IntPtr v);
+  int GetSessionEnumerator(out IAudioSessionEnumerator e);
+}
 [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumerator { }
 public static class Deck {
   static IAudioEndpointVolume Ponto(int flow, int role) {
@@ -40,6 +73,36 @@ public static class Deck {
   public static bool MicMudo() { bool m; Marshal.ThrowExceptionForHR(Ponto(1, 2).GetMute(out m)); return m; }
   public static void DefinirMic(bool mudo) {
     for (int papel = 0; papel < 3; papel++) Marshal.ThrowExceptionForHR(Ponto(1, papel).SetMute(mudo, Guid.Empty));
+  }
+  // Volume por programa: cada programa tocando som tem uma "sessao" no Windows.
+  static IAudioSessionEnumerator Sessoes_() {
+    var e = (IMMDeviceEnumerator)new MMDeviceEnumerator();
+    IMMDevice d; Marshal.ThrowExceptionForHR(e.GetDefaultAudioEndpoint(0, 1, out d));
+    var iid = typeof(IAudioSessionManager2).GUID; object o;
+    Marshal.ThrowExceptionForHR(d.Activate(ref iid, 23, IntPtr.Zero, out o));
+    IAudioSessionEnumerator en; Marshal.ThrowExceptionForHR(((IAudioSessionManager2)o).GetSessionEnumerator(out en));
+    return en;
+  }
+  // cada item: "pid;volume;mudo"
+  public static string[] Sessoes() {
+    var en = Sessoes_(); int n; en.GetCount(out n);
+    var lista = new System.Collections.Generic.List<string>();
+    for (int i = 0; i < n; i++) {
+      IAudioSessionControl2 c; if (en.GetSession(i, out c) != 0) continue;
+      int estado; c.GetState(out estado); if (estado == 2) continue;
+      uint pid; c.GetProcessId(out pid); if (pid == 0) continue;
+      var v = (ISimpleAudioVolume)c; float vol; bool mudo; v.GetMasterVolume(out vol); v.GetMute(out mudo);
+      lista.Add(pid + ";" + (int)Math.Round(vol * 100) + ";" + (mudo ? "1" : "0"));
+    }
+    return lista.ToArray();
+  }
+  public static void DefinirApp(uint[] pids, int valor) {
+    var en = Sessoes_(); int n; en.GetCount(out n); var ctx = Guid.Empty;
+    for (int i = 0; i < n; i++) {
+      IAudioSessionControl2 c; if (en.GetSession(i, out c) != 0) continue;
+      uint pid; c.GetProcessId(out pid);
+      if (Array.IndexOf(pids, pid) >= 0) ((ISimpleAudioVolume)c).SetMasterVolume(valor / 100f, ref ctx);
+    }
   }
   [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
   [DllImport("user32.dll")] public static extern bool LockWorkStation();
@@ -97,6 +160,38 @@ function Musica {
   } catch { $null }
 }
 
+# Mixer: volume de cada programa que esta tocando som
+function Mixer {
+  $itens = @{}
+  foreach ($linha in [Deck]::Sessoes()) {
+    $partes = $linha.Split(';')
+    $proc = Get-Process -Id ([int]$partes[0]) -ErrorAction SilentlyContinue
+    if (-not $proc) { continue }
+    $nome = $proc.ProcessName.ToLower()
+    if (-not $itens.ContainsKey($nome)) { $itens[$nome] = @{ nome = $nome; vol = [int]$partes[1]; mudo = ($partes[2] -eq '1') } }
+  }
+  return @($itens.Values | Sort-Object { $_.nome })
+}
+function MixerDefinir($app, $valor) {
+  $ids = @(Get-Process -Name $app -ErrorAction SilentlyContinue | ForEach-Object { [uint32]$_.Id })
+  if ($ids.Count -eq 0) { throw 'Programa nao encontrado.' }
+  [Deck]::DefinirApp([uint32[]]$ids, [int]$valor)
+}
+# Avanca ou volta a musica/video que estiver tocando (se o player deixar)
+function Pular($seg) {
+  $s = $sessoes.GetCurrentSession()
+  if (-not $s) { throw 'Nada tocando.' }
+  $t = $s.GetTimelineProperties()
+  $pos = $t.Position.TotalSeconds
+  if ($s.GetPlaybackInfo().PlaybackStatus.ToString() -eq 'Playing') {
+    try { $passou = ([DateTimeOffset]::UtcNow - $t.LastUpdatedTime).TotalSeconds; if ($passou -gt 0 -and $passou -lt 600) { $pos += $passou } } catch {}
+  }
+  $novo = [math]::Max(0, $pos + $seg)
+  if ($t.EndTime.TotalSeconds -gt 0) { $novo = [math]::Min($novo, $t.EndTime.TotalSeconds - 1) }
+  $ok = Esperar ($s.TryChangePlaybackPositionAsync([int64]($novo * 10000000))) ([bool])
+  if (-not $ok) { throw 'Este player nao deixa avancar ou voltar.' }
+}
+
 # Capa do que esta tocando, lida do proprio Windows (nada vem da internet)
 function Capa {
   if (-not $sessoes) { return $null }
@@ -150,6 +245,37 @@ function TesteEmail {
   [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($app).Show((New-Object Windows.UI.Notifications.ToastNotification $xml))
 }
 
+
+# Jogos abertos: programas da biblioteca da Steam (pasta steamapps\common) e o Roblox.
+# Nunca mexe em outros programas, nem na própria Steam.
+function ProcessosDeJogo {
+  $achados = @()
+  foreach ($proc in (Get-Process -ErrorAction SilentlyContinue)) {
+    try {
+      $caminho = $proc.Path
+      if ($caminho -and $caminho -like '*\steamapps\common\*') {
+        $nome = [regex]::Match($caminho, '\\steamapps\\common\\([^\\]+)\\').Groups[1].Value
+        if ($nome -and $nome -ne 'Steamworks Shared') { $achados += [pscustomobject]@{ P = $proc; Nome = $nome; Fonte = 'steam' } }
+      } elseif ($proc.ProcessName -eq 'RobloxPlayerBeta') {
+        $achados += [pscustomobject]@{ P = $proc; Nome = 'Roblox'; Fonte = 'roblox' }
+      }
+    } catch {}
+  }
+  return $achados
+}
+function JogoAtual {
+  $lista = @(ProcessosDeJogo)
+  if ($lista.Count -eq 0) { return $null }
+  $primeiro = $lista | Sort-Object { $_.P.StartTime } | Select-Object -First 1
+  return @{ nome = $primeiro.Nome; fonte = $primeiro.Fonte; desde = [int64](([DateTimeOffset]$primeiro.P.StartTime).ToUnixTimeMilliseconds()) }
+}
+function FecharJogo {
+  $lista = @(ProcessosDeJogo)
+  if ($lista.Count -eq 0) { throw 'Nenhum jogo aberto.' }
+  $alvo = ($lista | Sort-Object { $_.P.StartTime } | Select-Object -First 1).Nome
+  foreach ($item in ($lista | Where-Object { $_.Nome -eq $alvo })) { Stop-Process -Id $item.P.Id -Force -ErrorAction SilentlyContinue }
+}
+
 $codigos = @{ ctrl = 0x11; shift = 0x10; alt = 0x12; win = 0x5B; esc = 0x1B; enter = 0x0D; tab = 0x09; espaco = 0x20; printscreen = 0x2C }
 function Codigo($nome) {
   if ($codigos.ContainsKey($nome)) { return [byte]$codigos[$nome] }
@@ -176,6 +302,11 @@ while ($null -ne ($linha = [Console]::In.ReadLine())) {
       'abrir' {
         if ($p.args) { Start-Process -FilePath $p.alvo -ArgumentList @($p.args) } else { Start-Process -FilePath $p.alvo }
       }
+      'jogo' { $resposta.jogo = JogoAtual }
+      'mixer' { $resposta.mixer = @(Mixer) }
+      'mixerdef' { MixerDefinir ([string]$p.app) ([int]$p.valor) }
+      'pular' { Pular ([int]$p.seg) }
+      'fecharjogo' { FecharJogo }
       'copiar' { Set-Clipboard -Value ([string]$p.texto) }
       'bloquear' { [void][Deck]::LockWorkStation() }
       'bug' { NovoBug }

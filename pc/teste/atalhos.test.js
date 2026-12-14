@@ -9,6 +9,20 @@ const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-atalhos-'));
 definirPasta(pasta);
 const inicial = lerAtalhos().length;
 
+// botões de jogo vêm no padrão e entram em instalações antigas sem apagar o que o dono mudou
+for (const id of ['jogar', 'steam', 'roblox', 'fecharjogo']) assert.ok(lerAtalhos().some((a) => a.id === id), `padrão tem ${id}`);
+assert.equal(lerAtalhos().find((a) => a.id === 'fecharjogo').confirmar, true, 'fechar jogo pede confirmação');
+assert.equal(passoValido({ tipo: 'fecharjogo' }), true);
+{
+  const velha = fs.mkdtempSync(path.join(os.tmpdir(), 'deck-velha-'));
+  fs.writeFileSync(path.join(velha, 'atalhos.json'), JSON.stringify([{ id: 'print', nome: 'Meu print', tipo: 'tecla', teclas: ['win', 'shift', 's'] }]));
+  definirPasta(velha);
+  const l = lerAtalhos();
+  assert.equal(l.find((a) => a.id === 'print').nome, 'Meu print', 'o que o dono mudou fica');
+  assert.ok(l.some((a) => a.id === 'fecharjogo') && l.some((a) => a.id === 'jogar'));
+  definirPasta(pasta);
+}
+
 // passos
 assert.equal(passoValido({ tipo: 'espera', ms: 500 }), true);
 assert.equal(passoValido({ tipo: 'espera', ms: 20000 }), false, 'espera longa demais');

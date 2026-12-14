@@ -203,3 +203,22 @@ nav button.atual { background: var(--elevado); color: var(--texto); }
 @container (max-width: 300px) { .relogioIn { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; } }
 @container (max-width: 190px) { .ceu { display: none; } }
 @container (max-height: 70px) { .chegadas h2 { padding-bottom: 0; } }
+
+.pular { position: relative; }
+.pular span { position: absolute; font-size: 9px; font-weight: 600; pointer-events: none; }
+#mixer { padding: 14px 18px; overflow-y: auto; }
+#mixer h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+.mix { display: grid; grid-template-columns: 110px 1fr 36px; align-items: center; gap: 10px; padding: 4px 0; }
+.mix .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.mix input { --v: 50%; width: 100%; height: 44px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; touch-action: none; }
+.mix input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--texto) var(--v), var(--linha) var(--v)); }
+.mix input::-moz-range-track { height: 4px; border-radius: 2px; background: var(--linha); }
+.mix input::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--texto); }
+.mix input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--texto); border: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
+.mix input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--texto); border: 0; }
+.mix .valor { font-size: 12px; text-align: right; }
+.controles button.pular svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.controles button.pular { width: 32px; min-width: 0; }
+
+@container (max-width: 400px) { #volumeTexto { display: none; } }

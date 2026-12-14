@@ -10,6 +10,8 @@ const RAIZ = path.dirname(fileURLToPath(import.meta.url));
 let ajudante = null;
 const fila = [];
 let ultimo = { musica: null, volume: null, micMudo: null };
+let jogo = null;
+let mixer = [];
 
 function abrirAjudante() {
   const script = fs.readFileSync(path.join(RAIZ, 'ajudante.ps1'), 'utf8');
@@ -33,6 +35,8 @@ function abrirAjudante() {
     if (ajudante !== ps) return;
     ajudante = null;
     ultimo = { musica: null, volume: null, micMudo: null };
+    jogo = null;
+    mixer = [];
     if (erros) console.log(`  Ajudante do Windows parou: ${erros.trim()}`);
     for (const p of fila.splice(0)) { clearTimeout(p.prazo); p.ok({ ok: false, erro: 'Ajudante do Windows parou.' }); }
   };
@@ -54,6 +58,8 @@ export function pedir(obj) {
     fila.push({ ok, prazo });
     ajudante.stdin.write(`${ascii(obj)}\n`);
   }).then((r) => {
+    if ('jogo' in r) jogo = r.jogo ?? null;
+    if ('mixer' in r) mixer = Array.isArray(r.mixer) ? r.mixer : [];
     if ('volume' in r) {
       ultimo = { musica: r.musica, volume: r.volume, micMudo: r.micMudo };
       conferirCapa(r.musica);
@@ -89,11 +95,14 @@ function conferirCapa(musica) {
 }
 
 export const lerCapa = () => (capa.imagem ? { imagem: capa.imagem, tipo: capa.tipo } : null);
-export const lerControle = () => ({ ...ultimo, capa: capa.imagem ? capa.versao : null });
+export const lerControle = () => ({ ...ultimo, jogo, mixer, capa: capa.imagem ? capa.versao : null });
 
 export function iniciarControle() {
   if (process.platform !== 'win32') return;
   setInterval(() => { if (fila.length === 0) pedir({ c: 'estado' }); }, 1500);
+  // procurar jogos custa mais, então é a cada 6 segundos
+  setInterval(() => { if (fila.length === 0) pedir({ c: 'jogo' }); }, 6000);
+  setInterval(() => { if (fila.length === 0) pedir({ c: 'mixer' }); }, 3000);
 }
 
 // ---------- atalhos ----------
@@ -105,6 +114,13 @@ export function definirPasta(pasta) {
   if (!fs.existsSync(arquivoAtalhos)) {
     fs.writeFileSync(arquivoAtalhos, fs.readFileSync(path.join(RAIZ, 'atalhos.padrao.json')));
   }
+  // botões que chegaram depois da primeira instalação entram sem mexer no que o dono já mudou
+  try {
+    const padrao = JSON.parse(fs.readFileSync(path.join(RAIZ, 'atalhos.padrao.json'), 'utf8'));
+    const lista = JSON.parse(fs.readFileSync(arquivoAtalhos, 'utf8'));
+    const novos = padrao.filter((a) => ['jogar', 'steam', 'roblox', 'fecharjogo'].includes(a.id) && !lista.some((x) => x.id === a.id));
+    if (novos.length) fs.writeFileSync(arquivoAtalhos, JSON.stringify([...lista, ...novos], null, 2));
+  } catch {}
   // versão 1.0 tinha "Registrar bug" neste lugar: troca pelo Obsidian, sem mexer no resto
   try {
     const lista = JSON.parse(fs.readFileSync(arquivoAtalhos, 'utf8'));
@@ -141,7 +157,7 @@ export function salvarAtalhos(edicoes) {
   fs.writeFileSync(arquivoAtalhos, JSON.stringify(lista, null, 2));
 }
 
-const TIPOS = ['tecla', 'abrir', 'mic', 'pausar', 'bloquear', 'bug', 'espera', 'texto'];
+const TIPOS = ['tecla', 'abrir', 'mic', 'pausar', 'bloquear', 'bug', 'espera', 'texto', 'fecharjogo'];
 const MAX_PASSOS = 20;
 const MAX_ESPERA_TOTAL = 60_000;
 

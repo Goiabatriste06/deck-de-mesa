@@ -23,6 +23,7 @@
   <button type="button" data-pagina="painel" class="atual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4zM15 4h5v5h-5zM15 13h5v7h-5zM4 17h7v3H4z"/></svg>Painel</button>
   <button type="button" data-pagina="emails"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg>E-mails<span id="selo" hidden></span></button>
   <button type="button" data-pagina="atalhos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13.500h5L9 21l9-11.500h-5z"/></svg>Atalhos</button>
+  <button type="button" data-pagina="mixer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16M4 14h4M10 8h4M16 15h4"/></svg>Mixer</button>
   <button type="button" data-pagina="espelho"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM9 20h6M12 16v4"/></svg>Espelho</button>
   <div id="bt" aria-label="Bateria dos aparelhos Bluetooth" hidden></div>
   <button type="button" id="cheia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Tela cheia</button>
@@ -62,9 +63,11 @@
       <span id="duracao"></span>
     </div>
     <div class="controles">
+      <button type="button" data-midia="voltar10" class="pular" aria-label="Voltar 10 segundos"><svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 1-6.6 4.7M5 4v5h5"/></svg><span>10</span></button>
       <button type="button" data-midia="anterior" aria-label="Música anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
       <button type="button" data-midia="playpause" id="tocar" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24"><path id="iconeTocar" d="M7 4v16l13-8z"/></svg></button>
       <button type="button" data-midia="proxima" aria-label="Próxima música"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      <button type="button" data-midia="avancar10" class="pular" aria-label="Avançar 10 segundos"><svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 0 6.6 4.7M19 4v5h-5"/></svg><span>10</span></button>
       <input type="range" id="volume" min="0" max="100" aria-label="Volume">
       <span id="volumeTexto">—</span>
     </div>
@@ -86,6 +89,12 @@
 </main>
 
 <main id="atalhos" hidden></main>
+
+<main id="mixer" hidden>
+  <h2>Volume por programa</h2>
+  <div id="mixerLista"></div>
+  <p id="mixerVazio" class="fraco">Nenhum programa tocando som agora.</p>
+</main>
 
 <main id="espelho" hidden>
   <img id="tela" alt="Janela do PC" hidden>
