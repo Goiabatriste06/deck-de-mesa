@@ -142,7 +142,7 @@ function aplicarPainel(p) {
   });
 }
 
-// ---------- telas (toque no menu ou arraste) ----------
+// ---------- telas (só trocam ao tocar no menu) ----------
 const PAGINAS = ['painel', 'emails', 'atalhos', 'mixer', 'espelho'];
 const ESCOPO_PAGINA = { painel: 'ler', emails: 'ler', atalhos: 'atalhos', mixer: 'midia', espelho: 'espelho' };
 let espelhoAtivo = false;
@@ -258,20 +258,6 @@ function trocar(nome) {
   irPara(nome);
 }
 document.querySelectorAll('[data-pagina]').forEach((b) => b.addEventListener('click', () => trocar(b.dataset.pagina)));
-let toque = null;
-$('app').addEventListener('touchstart', (e) => {
-  toque = e.target.id === 'volume' ? null : e.touches[0];
-}, { passive: true });
-$('app').addEventListener('touchend', (e) => {
-  if (!toque) return;
-  const dx = e.changedTouches[0].clientX - toque.clientX;
-  const dy = e.changedTouches[0].clientY - toque.clientY;
-  if (Math.abs(dx) > 80 && Math.abs(dx) > 2 * Math.abs(dy)) {
-    const n = Math.max(0, Math.min(PAGINAS.length - 1, PAGINAS.indexOf(pagina) + (dx < 0 ? 1 : -1)));
-    trocar(PAGINAS[n]);
-  }
-  toque = null;
-}, { passive: true });
 
 
 // ---------- mixer: volume de cada programa ----------
