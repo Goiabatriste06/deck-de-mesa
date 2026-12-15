@@ -165,39 +165,13 @@ s.restaurarPainel();
 assert.equal(s.painel().tema, 'grafite');
 assert.equal(s.painel().personalizado.raio, 60, 'voltar ao padrão guarda o tema próprio');
 
-// espelho de janela: só com cookie, só quando ligado, só JPEG
-assert.equal((await chamar('/api/espelho')).status, 401, 'espelho exige pareamento');
-assert.equal((await chamar('/api/espelho/quadro')).status, 401, 'quadro exige pareamento');
-assert.equal((await chamar('/api/espelho/quadro', { headers: { cookie } })).status, 403, 'aparelho novo não vê a tela sem permissão de espelho');
-assert.equal((await chamar('/api/espelho', { headers: { cookie } })).status, 403);
+// espelho: só vídeo ao vivo (WebRTC); o envio por imagens foi removido
 const cookieE = (await parearAprovado('Celular do espelho', ['ler', 'espelho'])).cookie;
-assert.equal((await chamar('/api/espelho/quadro', { headers: { cookie: cookieE } })).status, 404, 'quadro desligado');
-assert.equal((await chamar('/api/espelho', { headers: { cookie: cookieE } })).status, 404, 'desligado não transmite');
+for (const r of ['/api/espelho', '/api/espelho/quadro']) assert.equal((await chamar(r, { headers: { cookie: cookieE } })).status, 404, `${r} não existe mais`);
+assert.equal(JSON.parse((await chamar('/api/status', { headers: { cookie: cookieE } })).texto).espelho.ativo, false);
 s.espelho.iniciar();
-assert.equal(s.espelho.quadro(Buffer.from('não é imagem')), false, 'só JPEG entra');
-assert.equal((await chamar('/api/espelho/quadro', { headers: { cookie: cookieE } })).status, 204, 'ligado e sem quadro ainda');
-const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
-s.espelho.quadro(jpeg);
-{
-  const r = await chamar('/api/espelho/quadro', { headers: { cookie: cookieE } });
-  assert.equal(r.status, 200);
-  assert.equal(r.headers['content-type'], 'image/jpeg');
-  assert.equal(r.headers['cache-control'], 'no-store');
-}
-const trecho = await new Promise((ok, falha) => {
-  const req = https.request({ host: '127.0.0.1', port: porta, path: '/api/espelho', rejectUnauthorized: false, headers: { host: `localhost:${porta}`, cookie: cookieE } }, (res) => {
-    assert.match(res.headers['content-type'], /multipart\/x-mixed-replace/);
-    res.once('data', (d) => { req.destroy(); ok(d); });
-  });
-  req.on('error', (e) => { if (e.code !== 'ECONNRESET') falha(e); });
-  req.end();
-  setTimeout(() => s.espelho.quadro(jpeg), 200);
-  setTimeout(() => falha(new Error('espelho sem quadro')), 3000);
-});
-assert.ok(trecho.includes('image/jpeg'));
 assert.equal(JSON.parse((await chamar('/api/status', { headers: { cookie: cookieE } })).texto).espelho.ativo, true);
 s.espelho.parar();
-assert.equal((await chamar('/api/espelho', { headers: { cookie: cookieE } })).status, 404);
 
 s.revogar();
 assert.equal((await chamar('/api/status', { headers: { cookie } })).status, 401);

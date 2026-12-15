@@ -15,11 +15,8 @@ app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns'); 
 let captura = null;
 let rtcN = 0;
 const rtcEsperando = new Map();
-let espelhoAviso = '';
 let espelhoFonte = null;
-let espelhoModo = 'video';
 let espelhoErro = '';
-let vigia = null;
 let espelhando = null; // nome da janela transmitida, só na memória
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -66,7 +63,7 @@ async function estado() {
     emails: servidor.emails(),
     emailsFontes: servidor.emailsFontes(),
     local: servidor.local(),
-    espelho: { ativo: servidor.espelho.ativo(), nome: espelhando, aviso: espelhoAviso, modo: espelhoModo, erro: espelhoErro, ...servidor.espelho.info() },
+    espelho: { ativo: servidor.espelho.ativo(), nome: espelhando, erro: espelhoErro, assistindo: servidor.rtcAtivos() },
     painel: servidor.painel(), temas: servidor.temas(), fontes: servidor.fontes(), blocos: servidor.blocos(),
   };
 }
@@ -82,52 +79,12 @@ async function janelasAbertas() {
     .sort((a, b) => Number(b.id.startsWith('screen:')) - Number(a.id.startsWith('screen:')));
 }
 
-let sondagem = null;
-// Plano B: se a captura em video sair preta, pega miniaturas grandes da fonte e manda como quadros.
-function iniciarSondagem(id) {
-  clearInterval(sondagem);
-  const tela = id.startsWith('screen:');
-  let ocupado = false;
-  sondagem = setInterval(async () => {
-    if (ocupado) return;
-    ocupado = true;
-    try {
-      const fontes = await desktopCapturer.getSources({ types: [tela ? 'screen' : 'window'], thumbnailSize: { width: 1280, height: 720 }, fetchWindowIcons: false });
-      const f = fontes.find((x) => x.id === id);
-      if (!f) espelhoErro = 'o Windows não listou mais essa janela (ela foi fechada ou minimizada?)';
-      else if (f.thumbnail.isEmpty()) espelhoErro = 'o Windows devolveu uma imagem vazia dessa janela';
-      else if (!servidor.espelho.quadro(f.thumbnail.toJPEG(70))) espelhoErro = 'o app recusou o quadro';
-      else espelhoErro = '';
-    } catch (e) { espelhoErro = `erro ao capturar: ${String(e?.message ?? e).slice(0, 100)}`; }
-    ocupado = false;
-  }, tela ? 150 : 300);
-}
-
-// Troca a captura em vídeo pelo plano B (miniaturas da fonte).
-function usarModoAlternativo(motivo) {
-  if (!espelhoFonte || espelhoModo === 'alternativo') return;
-  const c = captura;
-  captura = null;
-  if (c && !c.isDestroyed()) { c.removeAllListeners('closed'); c.destroy(); }
-  servidor?.rtcTodosFim();
-  espelhoModo = 'alternativo';
-  espelhoAviso = 'alternativo';
-  if (motivo) espelhoErro = '';
-  iniciarSondagem(espelhoFonte);
-  janela?.webContents.send('mudou');
-}
-
 function pararEspelho() {
   if (espelhando) servidor?.auditar('espelho_desligado', espelhando);
-  clearInterval(sondagem);
-  clearTimeout(vigia);
-  sondagem = null;
-  espelhoModo = 'video';
   espelhoErro = '';
   const c = captura;
   captura = null;
   espelhando = null;
-  espelhoAviso = '';
   if (c && !c.isDestroyed()) c.destroy();
   servidor?.rtcTodosFim();
   for (const [n, p] of rtcEsperando) { clearTimeout(p.t); p.falha(new Error('parou')); rtcEsperando.delete(n); }
@@ -151,17 +108,12 @@ async function iniciarEspelho(id) {
   captura.on('closed', () => { if (espelhando) pararEspelho(); janela?.webContents.send('mudou'); });
   espelhando = fonte.name;
   espelhoFonte = fonte.id;
-  espelhoModo = 'video';
   espelhoErro = '';
   servidor.espelho.iniciar();
   servidor.auditar('espelho_ligado', fonte.name);
   captura.webContents.on('console-message', (_e, nivel, msg) => { if (nivel >= 3) espelhoErro = `captura: ${String(msg).slice(0, 100)}`; });
-  captura.webContents.on('render-process-gone', () => { espelhoErro = 'o processo de captura travou'; usarModoAlternativo('travou'); });
-  captura.webContents.on('did-fail-load', () => { espelhoErro = 'a janela de captura não abriu'; usarModoAlternativo('falhou'); });
-  // se em 4 segundos nenhum quadro chegou (qualquer que seja o motivo), passa para o plano B sozinho
-  const sessao2 = captura;
-  clearTimeout(vigia);
-  vigia = setTimeout(() => { if (captura === sessao2 && servidor.espelho.info().total === 0) usarModoAlternativo('sem quadros'); }, 4000);
+  captura.webContents.on('render-process-gone', () => { espelhoErro = 'o processo de captura travou'; pararEspelho(); janela?.webContents.send('mudou'); });
+  captura.webContents.on('did-fail-load', () => { espelhoErro = 'a janela de captura não abriu'; pararEspelho(); janela?.webContents.send('mudou'); });
   await captura.loadFile(path.join(RAIZ, 'espelho', 'captura.html'));
 }
 
@@ -198,7 +150,7 @@ app.whenReady().then(async () => {
   handle('espelhoParar', () => { pararEspelho(); return estado(); });
   servidor.definirRtc({
     oferta: (id, sdp) => new Promise((ok, falha) => {
-      if (!captura || captura.isDestroyed() || espelhoModo !== 'video') return falha(new Error('sem captura'));
+      if (!captura || captura.isDestroyed()) return falha(new Error('sem captura'));
       const n = (rtcN += 1);
       const t = setTimeout(() => { rtcEsperando.delete(n); falha(new Error('tempo')); }, 8000);
       rtcEsperando.set(n, { ok, falha, t, wc: captura.webContents });
@@ -216,15 +168,6 @@ app.whenReady().then(async () => {
   });
   ipcMain.on('rtcFim', (e, id) => {
     if (captura && e.sender === captura.webContents && typeof id === 'string' && id.length <= 40) servidor.rtcFim(id);
-  });
-  ipcMain.on('quadro', (e, dados) => {
-    if (captura && e.sender === captura.webContents && dados instanceof ArrayBuffer) servidor.espelho.quadro(Buffer.from(dados));
-  });
-  ipcMain.on('espelhoAviso', (e, tipo) => {
-    if (!captura || e.sender !== captura.webContents) return;
-    espelhoAviso = ['preto', 'semquadros'].includes(tipo) ? tipo : '';
-    if (espelhoAviso) usarModoAlternativo('aviso');
-    janela?.webContents.send('mudou');
   });
   ipcMain.on('espelhoFim', (e) => { if (captura && e.sender === captura.webContents) { pararEspelho(); janela?.webContents.send('mudou'); } });
   handle('gerarCodigo', () => { servidor.novoCodigo(); return estado(); });

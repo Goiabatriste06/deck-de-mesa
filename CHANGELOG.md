@@ -1,5 +1,9 @@
 # Mudanças
 
+## 1.10.0
+- Espelho só em vídeo ao vivo: acabou a transmissão por fotos. Se o vídeo não abrir, o celular avisa e tenta de novo, em vez de mostrar imagens atrasadas. No PC, a aba Espelho mostra quantos aparelhos estão assistindo.
+- Segurança: as rotas antigas de imagem (/api/espelho e /api/espelho/quadro) foram removidas, e o modo alternativo de capturar miniaturas também.
+
 ## 1.9.1
 - Arrastar a tela para o lado não troca mais de página: as telas só mudam ao tocar no menu. Assim dá para mexer nos controles deslizantes do mixer e do volume sem sair da tela.
 

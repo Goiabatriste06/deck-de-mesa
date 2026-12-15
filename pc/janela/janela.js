@@ -117,11 +117,7 @@ function mostrar(e) {
   desenharPainel(e);
   $('faixaEspelho').hidden = !e.espelho.ativo;
   $('nomeEspelho').textContent = e.espelho.nome ?? '';
-  $('avisoEspelho').textContent = {
-    preto: 'A imagem está saindo preta. Isso acontece com alguns programas (vídeo protegido, jogo em tela cheia, navegador com aceleração). Pare e tente "Tela inteira" ou outra janela.',
-    alternativo: 'A captura normal saiu preta, então o app passou para o modo alternativo (imagem um pouco menos fluida). Se continuar preta, tente "Tela inteira".',
-    semquadros: 'Ainda não chegou nenhuma imagem dessa janela. Tente outra janela ou "Tela inteira".',
-  }[e.espelho.aviso] ?? '';
+  $('avisoEspelho').textContent = '';
   mostrarInfoEspelho(e);
   contar();
 }
@@ -129,7 +125,7 @@ function mostrar(e) {
 function mostrarInfoEspelho(e) {
   const m = e.espelho;
   $('infoEspelho').textContent = m.ativo
-    ? `Modo: ${m.modo === 'alternativo' ? 'alternativo' : 'vídeo'} · quadros enviados: ${m.total} · último há ${m.ultimaHa === null ? '—' : `${(m.ultimaHa / 1000).toFixed(1)} s`}${m.erro ? ` · ${m.erro}` : ''}`
+    ? `Vídeo ao vivo · aparelhos assistindo agora: ${m.assistindo ?? 0}${m.erro ? ` · ${m.erro}` : ''}`
     : '';
 }
 
