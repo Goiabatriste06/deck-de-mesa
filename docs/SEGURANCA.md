@@ -37,7 +37,7 @@ Este documento explica o que o Deck protege, como e por quê. Nada aqui depende 
 - Sem servidores STUN/TURN: nada sai da rede local. A impressão digital do certificado da mídia só viaja pelo HTTPS autenticado, então outro aparelho na rede não consegue entrar no meio nem assistir.
 - No máximo 2 aparelhos assistindo; o mesmo aparelho só mantém uma conexão. A conexão é encerrada ao revogar o aparelho, vencer o acesso, perder a permissão, restaurar backup, parar o espelho ou cair para o modo alternativo. Eventos `rtc_conectado`, `rtc_encerrado` e `rtc_recusado` no registro, sem guardar o SDP.
 - Testes: `teste/webrtc.test.js` (validação, permissões, limites, revogação) e um teste de ponta a ponta com o Electron real enviando e um Chromium recebendo.
-- Limite conhecido: o vídeo ao vivo usa portas UDP; se o firewall do Windows bloquear, o app usa o modo de imagens (mais lento).
+- Não existe mais envio por imagens (JPEG): as rotas antigas foram removidas, reduzindo a superfície de ataque. Limite conhecido: o vídeo ao vivo usa portas UDP; se o firewall do Windows bloquear, o celular avisa que não conseguiu abrir o vídeo.
 
 ## Registro de atividade
 Guarda 90 dias: códigos gerados, pedidos, aprovações, recusas, falhas de autenticação, bloqueios, ações executadas, espelho ligado. Nunca guarda código de pareamento, chave ou senha. Aparece na aba Aparelhos.

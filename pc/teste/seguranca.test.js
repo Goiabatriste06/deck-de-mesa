@@ -45,9 +45,9 @@ async function parearAprovado(s, chamar, nome, escopos) {
 }
 
 const ROTAS_PRIVADAS = [
-  ['GET', '/api/status'], ['GET', '/api/capa'], ['GET', '/api/atalhos'], ['GET', '/api/espelho'], ['GET', '/api/espelho/quadro'],
+  ['GET', '/api/status'], ['GET', '/api/capa'], ['GET', '/api/atalhos'],
   ['GET', '/api/v1/status'], ['GET', '/api/v1/dispositivo'],
-  ['POST', '/api/atalho'], ['POST', '/api/midia'], ['POST', '/api/volume'], ['POST', '/api/outlook'],
+  ['POST', '/api/atalho'], ['POST', '/api/midia'], ['POST', '/api/volume'], ['POST', '/api/outlook'], ['POST', '/api/espelho/rtc'],
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -77,7 +77,8 @@ const disp = JSON.parse((await chamar('/api/v1/dispositivo', auth(comum))).texto
 assert.equal(disp.ok, true);
 assert.deepEqual(disp.dados.escopos, ['ler', 'midia', 'atalhos']);
 assert.equal(disp.dados.nome, 'Celular comum');
-assert.equal((await chamar('/api/espelho/quadro', auth(comum))).status, 403, 'espelho não vem por padrão');
+assert.equal((await chamar('/api/espelho/rtc', { ...auth(comum), metodo: 'POST', corpo: {} })).status, 403, 'espelho não vem por padrão');
+for (const r of ['/api/espelho', '/api/espelho/quadro']) assert.equal((await chamar(r, auth(comum))).status, 404, `${r}: não existe mais envio por imagens`);
 
 // só leitura: não aciona nada
 const leitor = await parearAprovado(s, chamar, 'Só leitura', ['ler']);

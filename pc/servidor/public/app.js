@@ -168,7 +168,6 @@ function irPara(nome) {
 // O espelho tenta primeiro o vídeo contínuo (mais fluido). Se nenhuma imagem chegar em 3 segundos
 // (alguns WebViews não mostram esse tipo de vídeo), passa a pedir um quadro de cada vez.
 let ciclo = 0;
-let quadroN = 0;
 let rtcPc = null;
 function fecharRtc() {
   if (rtcPc) { try { rtcPc.close(); } catch {} rtcPc = null; }
@@ -217,39 +216,19 @@ async function abrirRtc(vivo, aoCair) {
 function atualizarEspelho() {
   const ver = pagina === 'espelho' && espelhoAtivo && permissoes.includes('espelho');
   $('espelhoVazio').hidden = ver;
-  if (!ver) { $('tela').hidden = true; $('telaVideo').hidden = true; }
-  const img = $('tela');
-  if (ver && !ciclo) {
-    const meu = (ciclo = Date.now());
-    let recebeu = false;
-    const vivo = () => ciclo === meu;
-    const porQuadros = () => {
-      const pedir = () => { if (vivo()) img.src = `/api/espelho/quadro?n=${(quadroN += 1)}`; };
-      img.onload = () => { recebeu = true; $('espelhoEspera').hidden = true; setTimeout(pedir, 15); };
-      img.onerror = () => { setTimeout(pedir, 600); };
-      pedir();
-    };
-    const legado = () => {
-      fecharRtc();
-      img.hidden = false;
-      img.onload = () => { recebeu = true; $('espelhoEspera').hidden = true; };
-      img.onerror = () => { if (vivo() && !recebeu) porQuadros(); };
-      img.src = '/api/espelho';
-      clearTimeout(esperaEspelho);
-      esperaEspelho = setTimeout(() => {
-        if (!vivo() || recebeu) return;
-        porQuadros();
-        esperaEspelho = setTimeout(() => { if (vivo() && !recebeu) $('espelhoEspera').hidden = false; }, 4000);
-      }, 3000);
-    };
-    // primeiro tenta o vídeo ao vivo; se não der, cai para as imagens de sempre
-    img.hidden = true;
-    abrirRtc(vivo, () => { if (vivo()) { recebeu = false; legado(); } })
-      .then(() => { if (!vivo()) return fecharRtc(); $('telaVideo').hidden = false; recebeu = true; $('espelhoEspera').hidden = true; })
-      .catch((e) => { console.warn('vídeo ao vivo indisponível:', e?.message); if (vivo()) legado(); else fecharRtc(); });
-  }
-  if (!ver && ciclo) { fecharRtc(); ciclo = 0; img.onload = null; img.onerror = null; img.removeAttribute('src'); clearTimeout(esperaEspelho); }
-  if (!ver) $('espelhoEspera').hidden = true;
+  if (!ver) { $('telaVideo').hidden = true; clearTimeout(esperaEspelho); $('espelhoEspera').hidden = true; if (ciclo) { fecharRtc(); ciclo = 0; } return; }
+  if (ciclo) return;
+  const meu = (ciclo = Date.now());
+  const vivo = () => ciclo === meu;
+  // se o vídeo não abrir, avisa e tenta de novo em poucos segundos; não existe plano B por imagens
+  const tentar = () => {
+    if (!vivo()) return;
+    $('espelhoEspera').hidden = false;
+    abrirRtc(vivo, () => { $('telaVideo').hidden = true; fecharRtc(); $('espelhoEspera').hidden = false; esperaEspelho = setTimeout(tentar, 2000); })
+      .then(() => { if (!vivo()) return fecharRtc(); $('telaVideo').hidden = false; $('espelhoEspera').hidden = true; })
+      .catch((e) => { console.warn('vídeo ao vivo indisponível:', e?.message); fecharRtc(); if (vivo()) esperaEspelho = setTimeout(tentar, 4000); });
+  };
+  tentar();
 }
 
 // ao sair da tela de e-mails, os novos passam a contar como vistos

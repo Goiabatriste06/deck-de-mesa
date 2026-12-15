@@ -43,6 +43,7 @@ jobs:
           name: DeckDeMesa-PC
           path: pc/dist/*.exe
           if-no-files-found: error
+          retention-days: 1
 
   android:
     name: App do Android (.apk)
@@ -99,6 +100,7 @@ jobs:
           name: DeckDeMesa-Android
           path: DeckDeMesa.apk
           if-no-files-found: error
+          retention-days: 1
 
   publicar:
     name: Publicar downloads

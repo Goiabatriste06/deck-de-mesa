@@ -108,8 +108,8 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
   config.emailsFontes = fontesValidas(config.emailsFontes);
 
   // ---------- limites e bloqueio ----------
-  const cfg = { geralIp: [200, 100], geral: [60, 30], quadro: [80, 60], comando: [20, 10], rtc: [6, 0.2], pareamento: [10, 1 / 6], espera: [60, 2], falhasMax: 10, falhasCodigoMax: 8, ...ajustes };
-  const baldes = Object.fromEntries(['geralIp', 'geral', 'quadro', 'comando', 'rtc', 'pareamento', 'espera']
+  const cfg = { geralIp: [200, 100], geral: [60, 30], comando: [20, 10], rtc: [6, 0.2], pareamento: [10, 1 / 6], espera: [60, 2], falhasMax: 10, falhasCodigoMax: 8, ...ajustes };
+  const baldes = Object.fromEntries(['geralIp', 'geral', 'comando', 'rtc', 'pareamento', 'espera']
     .map((k) => [k, criarLimitador({ capacidade: cfg[k][0], porSegundo: cfg[k][1] })]));
   const bloqueioAuth = criarBloqueio({ maximo: cfg.falhasMax, janelaMs: 5 * 60_000, bloqueioMs: 15 * 60_000 });
   const bloqueioCodigo = criarBloqueio({ maximo: cfg.falhasCodigoMax, janelaMs: 10 * 60_000, bloqueioMs: 15 * 60_000 });
@@ -353,12 +353,6 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
   const espelho = criarEspelho();
   espelho.onEstado(() => aoMudar());
 
-  const enviarQuadro = (res) => {
-    const q = espelho.ativo() ? espelho.ultimo() : null;
-    if (!q) { res.writeHead(espelho.ativo() ? 204 : 404, { ...cabecalhos }); return res.end(); }
-    res.writeHead(200, { ...cabecalhos, 'Content-Type': 'image/jpeg', 'Content-Length': q.length });
-    return res.end(q);
-  };
 
   const hostsPermitidos = () => new Set(['localhost', '127.0.0.1', ...listarIps()].map((h) => `${h}:${porta}`));
 
@@ -387,9 +381,6 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     if (req.method === 'POST' && Object.hasOwn(ESCOPO_ROTA, rota)) return comando(req, res, rota);
 
     if (req.method === 'GET') {
-      // um quadro por vez: funciona em qualquer WebView, mesmo onde o vídeo contínuo não aparece
-      if (rota === '/api/espelho/quadro') { if (!exigir(req, res, 'espelho', 'quadro')) return; return enviarQuadro(res); }
-      if (rota === '/api/espelho') { if (!exigir(req, res, 'espelho')) return; return espelho.assistir(req, res, cabecalhos); }
       if (rota === '/api/status') { const ap = exigir(req, res, 'ler'); if (ap) responder(res, 200, montarStatus(ap)); return; }
       if (rota === '/api/v1/status') { const ap = exigir(req, res, 'ler', 'geral', true); if (ap) responder(res, 200, { ok: true, dados: montarStatus(ap) }); return; }
       if (rota === '/api/v1/dispositivo') {
