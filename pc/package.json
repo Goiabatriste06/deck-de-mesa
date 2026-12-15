@@ -10,8 +10,8 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node teste/bluetooth.test.js && node teste/emails.test.js && node teste/servidor.test.js && node teste/seguranca.test.js && node teste/atalhos.test.js && node teste/webrtc.test.js",
-    "dist": "electron-builder --win --publish never"
+    "test": "node teste/bluetooth.test.js && node teste/emails.test.js && node teste/servidor.test.js && node teste/seguranca.test.js && node teste/atalhos.test.js && node teste/webrtc.test.js && node teste/sunshine.test.js",
+    "dist": "node scripts/baixar-sunshine.mjs && electron-builder --win --publish never"
   },
   "build": {
     "appId": "br.goiabatriste.deckdemesa",
@@ -29,7 +29,13 @@
       "oneClick": true,
       "perMachine": false,
       "artifactName": "DeckDeMesa-Setup-${version}.exe"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "sunshine-bin",
+        "to": "sunshine"
+      }
+    ]
   },
   "dependencies": {
     "qrcode": "1.5.4",

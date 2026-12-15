@@ -6,3 +6,5 @@ dados/
 .gradle/
 build/
 local.properties
+sunshine-bin/
+sunshine.zip

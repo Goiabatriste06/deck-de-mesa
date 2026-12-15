@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld('deck', {
   espelhoJanelas: () => ipcRenderer.invoke('espelhoJanelas'),
   espelhoIniciar: (id) => ipcRenderer.invoke('espelhoIniciar', id),
   espelhoParar: () => ipcRenderer.invoke('espelhoParar'),
+  sunshineLigar: () => ipcRenderer.invoke('sunshineLigar'),
+  sunshineDesligar: () => ipcRenderer.invoke('sunshineDesligar'),
   painelSalvar: (p) => ipcRenderer.invoke('painelSalvar', p),
   painelPadrao: () => ipcRenderer.invoke('painelPadrao'),
   emailsDiagnostico: () => ipcRenderer.invoke('emailsDiagnostico'),

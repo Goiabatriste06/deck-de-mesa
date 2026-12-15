@@ -119,6 +119,7 @@ function mostrar(e) {
   $('nomeEspelho').textContent = e.espelho.nome ?? '';
   $('avisoEspelho').textContent = '';
   mostrarInfoEspelho(e);
+  mostrarSunshine(e);
   contar();
 }
 
@@ -540,6 +541,20 @@ async function listarJanelas() {
   }));
 }
 $('atualizarJanelas').addEventListener('click', listarJanelas);
+function mostrarSunshine(e) {
+  const s = e.sunshine ?? {};
+  $('cartaoSunshine').hidden = !s.disponivel;
+  $('textoSunshine').textContent = s.erro || (s.rodando
+    ? 'Ligado. No celular, abra a tela Espelho: o pareamento é automático e você só aprova o aparelho aqui.'
+    : 'Desligado. Vídeo de tela cheia com muito menos atraso, feito para ser rápido.');
+  $('botaoSunshine').textContent = s.rodando ? 'Desligar espelho rápido' : 'Ligar espelho rápido';
+  $('botaoSunshine').dataset.ligado = s.rodando ? '1' : '';
+}
+$('botaoSunshine').addEventListener('click', () => {
+  const b = $('botaoSunshine');
+  b.disabled = true;
+  (b.dataset.ligado ? window.deck.sunshineDesligar() : window.deck.sunshineLigar()).then(mostrar).finally(() => { b.disabled = false; });
+});
 $('pararEspelho').addEventListener('click', () => window.deck.espelhoParar().then(mostrar));
 document.querySelector('[data-aba=espelho]').addEventListener('click', listarJanelas);
 

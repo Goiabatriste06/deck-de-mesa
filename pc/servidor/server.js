@@ -12,6 +12,7 @@ import { diagnosticarBluetooth, iniciarBluetooth, lerBluetooth } from './bluetoo
 import { validarPainel, PADRAO, TEMAS, BLOCOS, FONTES } from './painel.js';
 import { criarEspelho } from './espelho.js';
 import { validarSdp, SDP_MAX } from './sdp.js';
+import { pinValido as pinValidoSunshine } from './sunshine.js';
 import { abrirBanco, ESCOPOS, ESCOPOS_PADRAO, escoposValidos, VALIDADE_TOKEN } from './banco.js';
 import { criarLimitador, criarBloqueio } from './limites.js';
 import { WebSocketServer } from 'ws';
@@ -108,8 +109,8 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
   config.emailsFontes = fontesValidas(config.emailsFontes);
 
   // ---------- limites e bloqueio ----------
-  const cfg = { geralIp: [200, 100], geral: [60, 30], comando: [20, 10], rtc: [6, 0.2], pareamento: [10, 1 / 6], espera: [60, 2], falhasMax: 10, falhasCodigoMax: 8, ...ajustes };
-  const baldes = Object.fromEntries(['geralIp', 'geral', 'comando', 'rtc', 'pareamento', 'espera']
+  const cfg = { geralIp: [200, 100], geral: [60, 30], comando: [20, 10], rtc: [6, 0.2], pin: [5, 1 / 12], pareamento: [10, 1 / 6], espera: [60, 2], falhasMax: 10, falhasCodigoMax: 8, ...ajustes };
+  const baldes = Object.fromEntries(['geralIp', 'geral', 'comando', 'rtc', 'pin', 'pareamento', 'espera']
     .map((k) => [k, criarLimitador({ capacidade: cfg[k][0], porSegundo: cfg[k][1] })]));
   const bloqueioAuth = criarBloqueio({ maximo: cfg.falhasMax, janelaMs: 5 * 60_000, bloqueioMs: 15 * 60_000 });
   const bloqueioCodigo = criarBloqueio({ maximo: cfg.falhasCodigoMax, janelaMs: 10 * 60_000, bloqueioMs: 15 * 60_000 });
@@ -275,6 +276,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
   const LIMITE_RTC = 2;
   const rtcAtivos = new Set();
   let ponteRtc = null;
+  let ponteSunshine = null;
   const encerrarRtc = (ids, motivo) => {
     for (const id of [...rtcAtivos]) {
       if (ids && !ids.includes(id)) continue;
@@ -309,6 +311,20 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     const caiu = [...rtcAtivos].filter((id) => !bons.has(id));
     if (caiu.length) encerrarRtc(caiu, 'sem acesso');
   }, 5000);
+
+  // Pareamento do Sunshine: o celular mostra um PIN de 4 dígitos e manda para cá, já autenticado.
+  async function espelhoPin(req, res) {
+    const ap = exigir(req, res, 'espelho', 'pin');
+    if (!ap) return;
+    if (!pedidoDaPagina(req)) return responder(res, 403, { erro: 'Pedido recusado.' });
+    let corpo;
+    try { corpo = await lerJson(req); } catch { return responder(res, 400, { erro: 'Pedido inválido.' }); }
+    if (!ponteSunshine) return responder(res, 409, { erro: 'O espelho não está disponível.' });
+    if (Object.keys(corpo ?? {}).length !== 1 || !pinValidoSunshine(corpo.pin)) return responder(res, 400, { erro: 'PIN inválido.' });
+    const r = await ponteSunshine.enviarPin(corpo.pin, ap.nome);
+    aud(r.ok ? 'espelho_pin_ok' : 'espelho_pin_falha', { req, ap });
+    responder(res, r.ok ? 200 : 409, r.ok ? { ok: true } : { erro: r.erro });
+  }
 
   const ESCOPO_ROTA = { '/api/atalho': 'atalhos', '/api/outlook': 'atalhos', '/api/midia': 'midia', '/api/volume': 'midia', '/api/mixer': 'midia' };
   async function comando(req, res, rota) {
@@ -348,7 +364,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     responder(res, r.ok ? 200 : 500, r.ok ? { ok: true } : { erro: r.erro });
   }
 
-  const montarStatus = (ap) => ({ ...lerSensores(), ...lerControle(), emails: lerEmails(), bluetooth: lerBluetooth(), espelho: { ativo: espelho.ativo() }, painel: config.painel, permissoes: ap.escopos });
+  const montarStatus = (ap) => ({ ...lerSensores(), ...lerControle(), emails: lerEmails(), bluetooth: lerBluetooth(), espelho: { ativo: espelho.ativo(), sunshine: Boolean(ponteSunshine?.rodando()) }, painel: config.painel, permissoes: ap.escopos });
 
   const espelho = criarEspelho();
   espelho.onEstado(() => aoMudar());
@@ -378,6 +394,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
     if (req.method === 'POST' && rota === '/api/parear') return parear(req, res);
     if (req.method === 'POST' && rota === '/api/parear/estado') return estadoPedido(req, res);
     if (req.method === 'POST' && rota === '/api/espelho/rtc') return rtcOferta(req, res);
+    if (req.method === 'POST' && rota === '/api/espelho/pin') return espelhoPin(req, res);
     if (req.method === 'POST' && Object.hasOwn(ESCOPO_ROTA, rota)) return comando(req, res, rota);
 
     if (req.method === 'GET') {
@@ -570,6 +587,7 @@ export async function iniciarServidor({ pasta, porta = 3443, portaBusca = 3444, 
       return r;
     },
     definirRtc(ponte) { ponteRtc = ponte; },
+    definirSunshine(ponte) { ponteSunshine = ponte; },
     rtcFim(id) { if (rtcAtivos.delete(id)) { aud('rtc_encerrado', { ip: 'pc', detalhe: `${id} fim` }); aoMudar(); } },
     rtcTodosFim() { encerrarRtc(null, 'transmissão parada'); },
     rtcAtivos: () => rtcAtivos.size,

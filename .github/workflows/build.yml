@@ -24,6 +24,13 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       - run: npm test
       - run: npm run dist
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Conferir se o Sunshine foi junto
+        shell: pwsh
+        run: |
+          if (-not (Test-Path 'dist/win-unpacked/resources/sunshine/sunshine.exe')) { throw 'sunshine.exe não está no pacote' }
+          Get-Content 'dist/win-unpacked/resources/sunshine/VERSAO-SUNSHINE.txt'
       - name: Conferir o app empacotado
         shell: pwsh
         run: |

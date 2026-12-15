@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import { ehAdministrador } from './servidor/seguranca.js';
 import { iniciarServidor, listarIps } from './servidor/server.js';
+import { criarSunshine } from './servidor/sunshine.js';
 import { lerAtalhos, salvarAtalhos, criarAtalho, apagarAtalho } from './servidor/controle.js';
 
 const RAIZ = path.dirname(fileURLToPath(import.meta.url));
@@ -12,6 +13,7 @@ let bandeja = null;
 let servidor = null;
 let saindo = false;
 app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns'); // o celular precisa do IP real do PC, não de um nome .local
+let sunshine = null;
 let captura = null;
 let rtcN = 0;
 const rtcEsperando = new Map();
@@ -63,6 +65,7 @@ async function estado() {
     emails: servidor.emails(),
     emailsFontes: servidor.emailsFontes(),
     local: servidor.local(),
+    sunshine: { disponivel: sunshine?.disponivel() ?? false, rodando: sunshine?.rodando() ?? false, erro: sunshine?.erro() ?? '' },
     espelho: { ativo: servidor.espelho.ativo(), nome: espelhando, erro: espelhoErro, assistindo: servidor.rtcAtivos() },
     painel: servidor.painel(), temas: servidor.temas(), fontes: servidor.fontes(), blocos: servidor.blocos(),
   };
@@ -137,6 +140,14 @@ app.whenReady().then(async () => {
     return;
   }
 
+  // Sunshine (streaming de tela com pouco atraso) vai dentro do instalador, em resources/sunshine
+  sunshine = criarSunshine({
+    pasta: path.join(app.getPath('userData'), 'dados'),
+    binario: process.env.DECK_SUNSHINE || path.join(process.resourcesPath, 'sunshine', 'sunshine.exe'),
+    aoMudar: () => { if (!sunshine.rodando()) servidor.espelho.parar(); janela?.webContents.send('mudou'); },
+  });
+  servidor.definirSunshine(sunshine);
+
   // só a janela principal do app pode mexer em pareamento, permissões e atalhos
   const handle = (canal, fn) => ipcMain.handle(canal, (e, ...args) => {
     if (!janela || e.sender !== janela.webContents) throw new Error('recusado');
@@ -148,6 +159,8 @@ app.whenReady().then(async () => {
   handle('espelhoJanelas', async () => (await janelasAbertas()).map((f) => ({ id: f.id, nome: f.name, miniatura: f.thumbnail.toDataURL() })));
   handle('espelhoIniciar', async (_e, id) => { await iniciarEspelho(id); return estado(); });
   handle('espelhoParar', () => { pararEspelho(); return estado(); });
+  handle('sunshineLigar', async () => { if (await sunshine.ligar()) { servidor.espelho.iniciar(); servidor.auditar('espelho_ligado', 'sunshine'); } return estado(); });
+  handle('sunshineDesligar', () => { if (sunshine.rodando()) servidor.auditar('espelho_desligado', 'sunshine'); sunshine.desligar(); servidor.espelho.parar(); return estado(); });
   servidor.definirRtc({
     oferta: (id, sdp) => new Promise((ok, falha) => {
       if (!captura || captura.isDestroyed()) return falha(new Error('sem captura'));
@@ -207,5 +220,5 @@ app.whenReady().then(async () => {
   if (!process.argv.includes('--escondido')) abrir();
 });
 
-app.on('before-quit', () => { saindo = true; pararEspelho(); });
+app.on('before-quit', () => { saindo = true; pararEspelho(); sunshine?.desligar(); });
 app.on('window-all-closed', () => {});
